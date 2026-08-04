@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Americano — Padel Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --court:#0F3D2E;
+    --court-dark:#0A2A20;
+    --panel:#134534;
+    --line:#F5F3EC;
+    --muted:rgba(245,243,236,0.56);
+    --accent:#D4E161;
+    --accent-dim:rgba(212,225,97,0.16);
+    --warn:#E8622C;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{background-color:var(--court);}
+  body{
+    background-color:var(--court);
+    background-image: radial-gradient(circle at 50% 0%, rgba(212,225,97,0.06), transparent 60%);
+    color:var(--line);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:28px 18px 0;}
+
+  /* ---- header ---- */
+  header{text-align:center;margin-bottom:22px;}
+  .kicker{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--accent);opacity:1;margin-bottom:6px;
+  }
+  h1{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(42px,11vw,64px);
+    letter-spacing:.03em;
+    margin:0;line-height:.9;
+    color:var(--line);
+  }
+  h1 span{color:var(--accent);}
+  .sub{color:rgba(245,243,236,0.82);font-size:14px;margin-top:8px;font-weight:500;}
+
+  /* ---- step dots ---- */
+  .steps{display:flex;justify-content:center;gap:6px;margin:22px 0 26px;}
+  .steps i{
+    width:26px;height:3px;border-radius:2px;background:rgba(245,243,236,.18);
+    transition:background .2s;
+  }
+  .steps i.active{background:var(--accent);}
+  .steps i.done{background:rgba(212,225,97,.45);}
+
+  .card{
+    background:var(--panel);
+    border:1px solid rgba(245,243,236,0.08);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-bottom:16px;
+  }
+  .card h2{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:22px;letter-spacing:.02em;margin:0 0 4px;
+  }
+  .card .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px;line-height:1.5;}
+
+  /* ---- setup form ---- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;}
+  input[type=text], input[type=number]{
+    width:100%;
+    background:var(--court-dark);
+    border:1px solid rgba(245,243,236,0.12);
+    border-radius:9px;
+    padding:11px 12px;
+    color:var(--line);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus{border-color:var(--accent);}
+  .field{margin-bottom:12px;}
+  .rounds-row{display:flex;align-items:center;gap:12px;margin-top:6px;}
+  .rounds-row input{max-width:80px;text-align:center;}
+
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:700;font-size:14.5px;
+    border:none;border-radius:10px;
+    padding:13px 18px;
+    cursor:pointer;
+    transition:transform .08s, opacity .15s;
+  }
+  button:active{transform:scale(.97);}
+  .btn-primary{background:var(--accent);color:#0A2A20;width:100%;}
+  .btn-primary:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--line);border:1px solid rgba(245,243,236,.22);}
+  .btn-warn{background:transparent;color:var(--warn);border:1px solid rgba(232,98,44,.4);}
+  .row-btns{display:flex;gap:10px;margin-top:6px;}
+  .row-btns button{flex:1;}
+
+  /* ---- play step ---- */
+  .round-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .round-label{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:.02em;}
+  .round-label small{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:0;margin-left:6px;}
+  .nav-btn{
+    background:var(--court-dark);color:var(--line);
+    width:38px;height:38px;border-radius:9px;
+    font-size:18px;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(245,243,236,.12);
+  }
+  .nav-btn:disabled{opacity:.25;}
+
+  .court{
+    background:var(--court-dark);
+    border-radius:12px;
+    border:1px solid rgba(245,243,236,.1);
+    padding:16px 16px 18px;
+    margin-bottom:14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .court::before{
+    content:"";position:absolute;left:10px;right:10px;top:50%;
+    border-top:2px dashed rgba(245,243,236,.15);
+  }
+  .court-tag{
+    font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;
+    color:var(--muted);text-transform:uppercase;margin-bottom:10px;
+  }
+  .team{display:flex;align-items:center;justify-content:space-between;padding:8px 0;position:relative;z-index:1;}
+  .team-names{font-size:16px;font-weight:600;line-height:1.3;}
+  .team-names small{display:block;font-weight:400;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
+  .score-input{
+    width:60px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;
+    background:rgba(245,243,236,.06);
+  }
+  .vs{
+    text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);
+    letter-spacing:.2em;margin:2px 0;position:relative;z-index:1;
+  }
+
+  /* ---- leaderboard ---- */
+  .board-row{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 0;border-bottom:1px solid rgba(245,243,236,.06);
+  }
+  .board-row:last-child{border-bottom:none;}
+  .rank{
+    font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--muted);width:22px;
+  }
+  .rank.gold{color:var(--accent);}
+  .board-name{flex:1;font-size:15px;font-weight:600;}
+  .board-name small{display:block;font-weight:400;color:var(--muted);font-size:11px;}
+  .board-pts{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;color:var(--accent);}
+  .board-pts small{display:block;font-family:'Inter',sans-serif;font-weight:400;font-size:10px;color:var(--muted);text-align:right;}
+
+  .crown{font-size:14px;margin-right:2px;}
+
+  footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:30px;font-family:'JetBrains Mono',monospace;}
+
+  @media (max-width:400px){
+    .grid2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">Canary Wharf · Individual Scoring</div>
+    <h1>AMERI<span>CANO</span></h1>
+    <div class="sub" id="subLine">8 lads, zero coaching, unshakeable self-belief. Highest total wins.</div>
+  </header>
+
+  <div class="steps">
+    <i id="dot0" class="active"></i><i id="dot1"></i><i id="dot2"></i>
+  </div>
+
+  <!-- STEP 0: SETUP -->
+  <section id="step-setup">
+    <div class="card">
+      <h2>Line-up</h2>
+      <p class="hint">Enter all 8 names. Partners rotate every round, so nobody's stuck with — or against — the same person all day.</p>
+      <div class="grid2" id="nameInputs"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rounds</h2>
+      <p class="hint">7 rounds = every player partners every other player exactly once (full Americano). Short on time? Play fewer — the rotation still stays fair.</p>
+      <div class="rounds-row">
+        <input type="number" id="roundsInput" min="1" max="7" value="7">
+        <span class="hint" style="margin:0;">rounds (max 7)</span>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startBtn" disabled>Generate schedule</button>
+  </section>
+
+  <!-- STEP 1: PLAY -->
+  <section id="step-play" style="display:none;">
+    <div class="round-nav">
+      <button class="nav-btn" id="prevRound">‹</button>
+      <div class="round-label" id="roundLabel">Round 1<small>of 7</small></div>
+      <button class="nav-btn" id="nextRound">›</button>
+    </div>
+
+    <div id="courts"></div>
+
+    <div class="card" style="margin-top:4px;">
+      <h2>Standings so far</h2>
+      <div id="miniBoard"></div>
+    </div>
+
+    <button class="btn-ghost" id="finishBtn" style="width:100%;margin-top:4px;">View final results</button>
+  </section>
+
+  <!-- STEP 2: RESULTS -->
+  <section id="step-results" style="display:none;">
+    <div class="card">
+      <h2>Final standings</h2>
+      <p class="hint" id="resultsHint"></p>
+      <div id="fullBoard"></div>
+    </div>
+    <div class="row-btns">
+      <button class="btn-ghost" id="backToPlay">Back to matches</button>
+      <button class="btn-primary" id="copyBtn" style="background:var(--accent);">Copy results</button>
+    </div>
+    <button class="btn-warn" id="resetBtn" style="width:100%;margin-top:10px;">Reset tournament</button>
+  </section>
+
+  <footer>15th · Canary Wharf · one court, eight egos</footer>
+</div>
+
+<script>
+(function(){
+  const state = {
+    players: [],
+    numRounds: 7,
+    schedule: [],      // array of rounds, each round = [ [pairA],[pairB],[pairC],[pairD] ]
+    scores: [],        // scores[roundIdx] = {A:[s1,s2], B:[s1,s2]} using pairs 0&1 -> court A, 2&3 -> court B
+    currentRound: 0
+  };
+
+  // ---------- build name inputs ----------
+  const nameInputsEl = document.getElementById('nameInputs');
+  for(let i=0;i<8;i++){
+    const f = document.createElement('div');
+    f.className='field';
+    f.innerHTML = `<label>Player ${i+1}</label><input type="text" class="nameField" data-i="${i}" placeholder="Name" maxlength="16">`;
+    nameInputsEl.appendChild(f);
+  }
+  const nameFields = [...document.querySelectorAll('.nameField')];
+  const startBtn = document.getElementById('startBtn');
+  function checkNames(){
+    const filled = nameFields.every(f=>f.value.trim().length>0);
+    startBtn.disabled = !filled;
+  }
+  nameFields.forEach(f=>f.addEventListener('input', checkNames));
+
+  // ---------- schedule generator (circle method, 1-factorization of K8) ----------
+  function generateSchedule(players){
+    const fixed = players[0];
+    let rotating = players.slice(1); // 7 players
+    const rounds = [];
+    for(let r=0;r<7;r++){
+      const arr = [fixed, ...rotating];
+      const pairs = [];
+      for(let i=0;i<4;i++){
+        pairs.push([arr[i], arr[7-i]]);
+      }
+      rounds.push(pairs);
+      rotating.unshift(rotating.pop());
+    }
+    return rounds;
+  }
+
+  // ---------- step switching ----------
+  function showStep(step){
+    document.getElementById('step-setup').style.display   = step===0?'block':'none';
+    document.getElementById('step-play').style.display    = step===1?'block':'none';
+    document.getElementById('step-results').style.display = step===2?'block':'none';
+    ['dot0','dot1','dot2'].forEach((id,idx)=>{
+      const el = document.getElementById(id);
+      el.classList.remove('active','done');
+      if(idx===step) el.classList.add('active');
+      else if(idx<step) el.classList.add('done');
+    });
+  }
+
+  // ---------- start tournament ----------
+  startBtn.addEventListener('click', ()=>{
+    state.players = nameFields.map(f=>f.value.trim());
+    state.numRounds = Math.min(7, Math.max(1, parseInt(document.getElementById('roundsInput').value)||7));
+    state.schedule = generateSchedule(state.players);
+    state.scores = Array.from({length:7}, ()=>({A:[null,null], B:[null,null]}));
+    state.currentRound = 0;
+    document.getElementById('subLine').textContent = `${state.numRounds} round${state.numRounds>1?'s':''} · every excuse still valid, individual points decide it`;
+    renderRound();
+    renderMiniBoard();
+    showStep(1);
+  });
+
+  // ---------- render a round ----------
+  const courtsEl = document.getElementById('courts');
+  function renderRound(){
+    const r = state.currentRound;
+    const pairs = state.schedule[r];
+    document.getElementById('roundLabel').innerHTML = `Round ${r+1}<small>of ${state.numRounds}</small>`;
+    document.getElementById('prevRound').disabled = r===0;
+    document.getElementById('nextRound').disabled = r===state.numRounds-1;
+
+    courtsEl.innerHTML = '';
+    const courts = [
+      {label:'Court 1', teamA:pairs[0], teamB:pairs[1], key:'A_1'},
+      {label:'Court 2', teamA:pairs[2], teamB:pairs[3], key:'A_2'}
+    ];
+    const sc = state.scores[r];
+
+    function courtBlock(label, teamA, teamB, scoreKeyA, scoreKeyB, storeObj){
+      const div = document.createElement('div');
+      div.className='court';
+      div.innerHTML = `
+        <div class="court-tag">${label}</div>
+        <div class="team">
+          <div class="team-names">${teamA[0]} &amp; ${teamA[1]}<small>Team A</small></div>
+          <input type="number" class="score-input" data-round="${state.currentRound}" data-court="${label}" data-team="A" value="${storeObj.A[scoreKeyA]!==null?storeObj.A[scoreKeyA]:''}">
+        </div>
+        <div class="vs">VS</div>
+        <div class="team">
+          <div class="team-names">${teamB[0]} &amp; ${teamB[1]}<small>Team B</small></div>
+          <input type="number" class="score-input" data-round="${state.currentRound}" data-court="${label}" data-team="B" value="${storeObj.B[scoreKeyB]!==null?storeObj.B[scoreKeyB]:''}">
+        </div>
+      `;
+      return div;
+    }
+
+    // court 1 uses sc.A (teamA score, teamB score stored as sc.A[0], sc.A[1]... simpler: separate store per court)
+    courtsEl.appendChild(makeCourt('Court 1', pairs[0], pairs[1], sc, 'court1'));
+    courtsEl.appendChild(makeCourt('Court 2', pairs[2], pairs[3], sc, 'court2'));
+
+    // attach listeners
+    document.querySelectorAll('.score-input').forEach(inp=>{
+      inp.addEventListener('input', onScoreInput);
+    });
+  }
+
+  function makeCourt(label, teamA, teamB, sc, courtKey){
+    if(!sc[courtKey]) sc[courtKey] = {A:null, B:null};
+    const store = sc[courtKey];
+    const div = document.createElement('div');
+    div.className='court';
+    div.innerHTML = `
+      <div class="court-tag">${label}</div>
+      <div class="team">
+        <div class="team-names">${teamA[0]} &amp; ${teamA[1]}<small>Team A</small></div>
+        <input type="number" class="score-input" data-court="${courtKey}" data-team="A" value="${store.A!==null?store.A:''}">
+      </div>
+      <div class="vs">VS</div>
+      <div class="team">
+        <div class="team-names">${teamB[0]} &amp; ${teamB[1]}<small>Team B</small></div>
+        <input type="number" class="score-input" data-court="${courtKey}" data-team="B" value="${store.B!==null?store.B:''}">
+      </div>
+    `;
+    return div;
+  }
+
+  function onScoreInput(e){
+    const courtKey = e.target.dataset.court;
+    const team = e.target.dataset.team;
+    const val = e.target.value === '' ? null : parseFloat(e.target.value);
+    const sc = state.scores[state.currentRound];
+    if(!sc[courtKey]) sc[courtKey] = {A:null,B:null};
+    sc[courtKey][team] = val;
+    renderMiniBoard();
+  }
+
+  document.getElementById('prevRound').addEventListener('click', ()=>{
+    if(state.currentRound>0){ state.currentRound--; renderRound(); }
+  });
+  document.getElementById('nextRound').addEventListener('click', ()=>{
+    if(state.currentRound<state.numRounds-1){ state.currentRound++; renderRound(); }
+  });
+
+  // ---------- standings computation ----------
+  function computeStandings(){
+    const totals = {};
+    const played = {};
+    const wins = {};
+    state.players.forEach(p=>{totals[p]=0; played[p]=0; wins[p]=0;});
+
+    for(let r=0;r<state.numRounds;r++){
+      const pairs = state.schedule[r];
+      const sc = state.scores[r];
+      [['court1',pairs[0],pairs[1]], ['court2',pairs[2],pairs[3]]].forEach(([key,teamA,teamB])=>{
+        const store = sc[key];
+        if(!store) return;
+        const a = store.A, b = store.B;
+        if(a!==null && !isNaN(a)){
+          teamA.forEach(p=>{totals[p]+=a; played[p]+=1;});
+        }
+        if(b!==null && !isNaN(b)){
+          teamB.forEach(p=>{totals[p]+=b; played[p]+=1;});
+        }
+        if(a!==null && b!==null && !isNaN(a) && !isNaN(b)){
+          if(a>b) teamA.forEach(p=>wins[p]+=1);
+          else if(b>a) teamB.forEach(p=>wins[p]+=1);
+        }
+      });
+    }
+
+    return state.players
+      .map(p=>({name:p, total:totals[p], played:played[p], wins:wins[p]}))
+      .sort((x,y)=> y.total-x.total || y.wins-x.wins || x.name.localeCompare(y.name));
+  }
+
+  function renderMiniBoard(){
+    const standings = computeStandings();
+    const el = document.getElementById('miniBoard');
+    el.innerHTML = standings.map((s,i)=>`
+      <div class="board-row">
+        <div class="rank ${i===0 && s.total>0?'gold':''}">${i+1}</div>
+        <div class="board-name">${s.name}<small>${s.played} match${s.played===1?'':'es'} played</small></div>
+        <div class="board-pts">${s.total}<small>pts</small></div>
+      </div>
+    `).join('');
+  }
+
+  function renderFullBoard(){
+    const standings = computeStandings();
+    const el = document.getElementById('fullBoard');
+    el.innerHTML = standings.map((s,i)=>`
+      <div class="board-row">
+        <div class="rank ${i===0?'gold':''}">${i+1}</div>
+        <div class="board-name">${i===0?'<span class="crown">♛</span>':''}${s.name}<small>${s.wins} match win${s.wins===1?'':'s'} · ${s.played} played</small></div>
+        <div class="board-pts">${s.total}<small>pts</small></div>
+      </div>
+    `).join('');
+    document.getElementById('resultsHint').textContent =
+      standings[0] && standings[0].total>0
+        ? `${standings[0].name} takes it on ${standings[0].total} points.`
+        : `Enter scores as you go — standings update live.`;
+  }
+
+  document.getElementById('finishBtn').addEventListener('click', ()=>{
+    renderFullBoard();
+    showStep(2);
+  });
+  document.getElementById('backToPlay').addEventListener('click', ()=>{
+    renderRound();
+    renderMiniBoard();
+    showStep(1);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    if(!confirm('Reset the whole tournament? All scores will be lost.')) return;
+    nameFields.forEach(f=>f.value='');
+    checkNames();
+    document.getElementById('roundsInput').value = 7;
+    state.players=[]; state.schedule=[]; state.scores=[]; state.currentRound=0;
+    showStep(0);
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', ()=>{
+    const standings = computeStandings();
+    let text = `AMERICANO RESULTS\n`;
+    standings.forEach((s,i)=>{ text += `${i+1}. ${s.name} — ${s.total} pts (${s.wins}W, ${s.played} played)\n`; });
+    const finish = ()=>{ copyBtn.textContent='Copied ✓'; setTimeout(()=>copyBtn.textContent='Copy results',1400); };
+    const copyBtn = document.getElementById('copyBtn');
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(finish).catch(()=>fallbackCopy(text, finish));
+    } else {
+      fallbackCopy(text, finish);
+    }
+  });
+  function fallbackCopy(text, cb){
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    cb();
+  }
+})();
+</script>
+</body>
+</html>
