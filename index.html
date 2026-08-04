@@ -900,7 +900,8 @@ if(saved){
 
 window.addEventListener('beforeunload', save);
 
-if('serviceWorker' in navigator && location.protocol==='https:'){
+// isSecureContext covers https and localhost, and correctly excludes file://
+if('serviceWorker' in navigator && window.isSecureContext){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
 })();
