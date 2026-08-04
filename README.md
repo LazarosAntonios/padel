@@ -1,0 +1,67 @@
+# Americano — Padel Day
+
+A one-page Americano padel tournament scorer. Pick how many turned up, enter the names, and it
+builds a rotation where partners change every round and individual points decide the winner.
+
+**Play it: https://lazarosantonios.github.io/padel/**
+
+No install, no account, no backend. Add it to your phone's home screen and it runs like an app —
+including with no signal at the court.
+
+## What it does
+
+- **4 to 12 players.** Courts, rounds and sit-outs all adapt to the number you pick.
+- **Fair rotations.** Partners are spread as evenly as the maths allows (see below).
+- **Even sit-outs.** When the count doesn't divide by four, nobody sits out twice before
+  everyone has sat out once.
+- **Fixed-total scoring.** Set the points per match (24 by default); type one team's score and
+  the other fills itself in, so the two always add up.
+- **Live standings** by total points, with points difference and match wins as tie-breaks.
+- **Saves automatically** on the scorekeeper's phone — a refresh, a locked screen or a closed
+  tab won't lose the day.
+- **Works offline** once opened. Fonts are embedded in the page; nothing is fetched at runtime.
+
+## On the rotation
+
+An Americano is fair when every player partners every other player about equally often, and
+faces every other player about equally often. Those two goals compete, so the schedules here
+were solved rather than guessed.
+
+For **4, 8 and 12 players** the app ships exhaustively-searched tables:
+
+| Players | Rounds | Every duo partners | Every duo opposes |
+|--------:|-------:|:-------------------|:------------------|
+| 4       | 3      | exactly once       | exactly twice     |
+| 8       | 7      | exactly once       | exactly twice     |
+| 12      | 11     | exactly once       | 1–3 times         |
+
+The 4 and 8 tables are optimal on both axes at once — every pair partners exactly once *and*
+opposes exactly twice. (The textbook circle-method rotation gets the partners right but leaves
+some pairs never facing each other at all, which is what this replaces.)
+
+For the other counts a solver runs in the browser when you press **Generate schedule**,
+minimising partner repeats, opponent repeats and sit-out imbalance together. It takes a
+fraction of a second and is deterministic per tournament.
+
+Some counts can't reach a full rotation in a sensible number of rounds — 11 players need 14
+rounds for everyone to partner everyone. The setup screen tells you where you stand instead of
+quietly producing a lopsided draw.
+
+Verify the shipped tables yourself:
+
+```bash
+node tools/verify-schedule.js
+```
+
+## Files
+
+| File | Purpose |
+|------|---------|
+| `index.html` | The whole app — markup, styles, logic and embedded fonts |
+| `manifest.webmanifest` | Home-screen install metadata |
+| `sw.js` | Service worker for offline use |
+| `tools/verify-schedule.js` | Independently checks the built-in schedules |
+
+## Licence
+
+MIT — do what you like with it.
