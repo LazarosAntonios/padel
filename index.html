@@ -94,6 +94,26 @@
   .card .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px;line-height:1.5;}
 
   /* ---- player count chips ---- */
+  /* format switch */
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .seg button{
+    background:var(--court-dark);border:1px solid rgba(245,243,236,.12);
+    color:var(--line);text-align:left;padding:13px 14px;line-height:1.3;
+    font-size:14px;font-weight:700;border-radius:10px;
+  }
+  .seg button small{
+    display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:3px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#0A2A20;}
+  .seg button[aria-pressed="true"] small{color:rgba(10,42,32,.72);}
+
+  /* fixed-pair line-up */
+  .pair-block{margin-bottom:12px;}
+  .pair-inputs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;}
+  .pair-inputs .amp{
+    font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;color:var(--muted);
+  }
+
   /* nine counts (4-12) tile exactly 3x3 -- even widths, thumb-sized targets */
   .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
   .chip{
@@ -257,7 +277,7 @@
 <div class="wrap">
 
   <header>
-    <div class="kicker">Canary Wharf · Individual Scoring</div>
+    <div class="kicker" id="kicker">Canary Wharf · Individual Scoring</div>
     <h1>AMERI<span>CANO</span></h1>
     <div class="sub" id="subLine">Partners rotate every round. Highest individual total wins.</div>
   </header>
@@ -269,8 +289,17 @@
   <!-- STEP 0: SETUP -->
   <section id="step-setup">
     <div class="card">
-      <h2>Who's playing</h2>
-      <p class="hint">Pick the number that turned up. Everything below adapts — courts, rounds and who sits out.</p>
+      <h2>How you're playing</h2>
+      <p class="hint">Americano mixes everyone up. Fixed pairs keeps the teams you turned up with, all day.</p>
+      <div class="seg" id="modeSeg">
+        <button type="button" id="modeRotate" aria-pressed="true">Rotating partners<small>Partners change every round</small></button>
+        <button type="button" id="modePairs" aria-pressed="false">Fixed pairs<small>Same partner all day</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="countHeading">Who's playing</h2>
+      <p class="hint" id="countHint">Pick the number that turned up. Everything below adapts — courts, rounds and who sits out.</p>
       <div class="chips" id="countChips"></div>
     </div>
 
@@ -477,6 +506,50 @@ function buildSchedule(n, rounds, seed){
   return best;
 }
 
+/* ---- fixed-pairs mode: straight round-robin between the pairs ----
+   Circle method over P teams. Even P: P-1 rounds, no byes. Odd P: a ghost team
+   gives exactly one pair a bye each round, rotating fairly. Every pair meets
+   every other pair exactly once per cycle; longer days just repeat the cycle. */
+function roundRobin(P){
+  var arr=[], i;
+  for(i=0;i<P;i++) arr.push(i);
+  if(P%2===1) arr.push(-1);                 // ghost -> whoever draws it sits out
+  var n=arr.length, rounds=[], r;
+  for(r=0;r<n-1;r++){
+    var matches=[], bye=-1;
+    for(i=0;i<n/2;i++){
+      var a=arr[i], b=arr[n-1-i];
+      if(a===-1) bye=b;
+      else if(b===-1) bye=a;
+      else matches.push([a,b]);
+    }
+    rounds.push({matches:matches, bye:bye});
+    var head=arr[0], rest=arr.slice(1);
+    rest.unshift(rest.pop());
+    arr=[head].concat(rest);
+  }
+  return rounds;
+}
+function pairsFor(pairCount){
+  var out=[], p;
+  for(p=0;p<pairCount;p++) out.push([p*2, p*2+1]);   // names are entered pair by pair
+  return out;
+}
+function fullRoundRobinRounds(pairCount){
+  return pairCount%2===1 ? pairCount : pairCount-1;
+}
+function buildPairSchedule(pairCount, rounds){
+  var pairs=pairsFor(pairCount), rr=roundRobin(pairCount), period=rr.length, out=[], r;
+  for(r=0;r<rounds;r++){
+    var src=rr[r%period];
+    out.push({
+      courts: src.matches.map(function(m){ return [pairs[m[0]].slice(), pairs[m[1]].slice()]; }),
+      sitting: src.bye>=0 ? pairs[src.bye].slice() : []
+    });
+  }
+  return out;
+}
+
 function fairness(sched, n){
   var e=evaluate(sched,n), pv=[], ov=[], a, b;
   for(a=0;a<n;a++) for(b=a+1;b<n;b++){ pv.push(e.partner[a][b]); ov.push(e.opp[a][b]); }
@@ -496,9 +569,18 @@ function fairness(sched, n){
 
 var STORE='americano.v2';
 var state = {
-  count:8, players:[], rounds:defaultRounds(8), points:24,
+  mode:'rotate',            // 'rotate' = Americano, 'pairs' = fixed teams
+  count:8, pairCount:4,
+  players:[], rounds:defaultRounds(8), points:24,
   schedule:[], scores:[], currentRound:0, step:0, seed:1
 };
+
+// how many people are in the line-up, whichever mode we're in
+function lineupSize(){ return state.mode==='pairs' ? state.pairCount*2 : state.count; }
+function courtCount(){ return state.mode==='pairs' ? Math.floor(state.pairCount/2) : courtsFor(state.count); }
+function modeDefaultRounds(){
+  return state.mode==='pairs' ? fullRoundRobinRounds(state.pairCount) : defaultRounds(state.count);
+}
 
 function save(){
   try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
@@ -528,21 +610,51 @@ function toast(msg){
    ============================================================ */
 
 var COUNTS=[4,5,6,7,8,9,10,11,12];
+var PAIRCOUNTS=[2,3,4,5,6];
 var chipsEl=$('countChips');
-COUNTS.forEach(function(n){
-  var b=document.createElement('button');
-  b.className='chip'; b.type='button'; b.textContent=n;
-  b.setAttribute('aria-pressed', n===state.count?'true':'false');
-  b.addEventListener('click', function(){ setCount(n); });
-  chipsEl.appendChild(b);
-});
+
+function renderChips(){
+  var list = state.mode==='pairs' ? PAIRCOUNTS : COUNTS;
+  var sel  = state.mode==='pairs' ? state.pairCount : state.count;
+  chipsEl.style.gridTemplateColumns = 'repeat(' + (state.mode==='pairs' ? 5 : 3) + ',1fr)';
+  chipsEl.innerHTML='';
+  list.forEach(function(n){
+    var b=document.createElement('button');
+    b.className='chip'; b.type='button'; b.textContent=n;
+    b.setAttribute('aria-pressed', n===sel?'true':'false');
+    b.addEventListener('click', function(){ setCount(n); });
+    chipsEl.appendChild(b);
+  });
+}
+
+function setMode(mode){
+  state.mode=mode;
+  $('modeRotate').setAttribute('aria-pressed', mode==='rotate'?'true':'false');
+  $('modePairs').setAttribute('aria-pressed', mode==='pairs'?'true':'false');
+  $('kicker').textContent = mode==='pairs'
+    ? 'Canary Wharf · Pair Scoring'
+    : 'Canary Wharf · Individual Scoring';
+  $('subLine').textContent = mode==='pairs'
+    ? 'Same partner all day. Every pair plays every other pair.'
+    : 'Partners rotate every round. Highest individual total wins.';
+  $('countHeading').textContent = mode==='pairs' ? 'How many pairs' : "Who's playing";
+  $('countHint').textContent = mode==='pairs'
+    ? 'Each pair sticks together all day and plays every other pair.'
+    : 'Pick the number that turned up. Everything below adapts — courts, rounds and who sits out.';
+  renderChips();
+  state.rounds=modeDefaultRounds();
+  $('roundsInput').value=state.rounds;
+  buildNameFields();
+  updateFormatNote();
+  checkReady();
+}
+$('modeRotate').addEventListener('click', function(){ setMode('rotate'); });
+$('modePairs').addEventListener('click', function(){ setMode('pairs'); });
 
 function setCount(n){
-  state.count=n;
-  [].forEach.call(chipsEl.children, function(c,i){
-    c.setAttribute('aria-pressed', COUNTS[i]===n?'true':'false');
-  });
-  state.rounds=defaultRounds(n);
+  if(state.mode==='pairs') state.pairCount=n; else state.count=n;
+  renderChips();
+  state.rounds=modeDefaultRounds();
   $('roundsInput').value=state.rounds;
   buildNameFields();
   updateFormatNote();
@@ -553,21 +665,44 @@ var nameInputsEl=$('nameInputs');
 function buildNameFields(){
   var existing=[].map.call(nameInputsEl.querySelectorAll('.nameField'), function(f){ return f.value; });
   nameInputsEl.innerHTML='';
-  for(var i=0;i<state.count;i++){
-    var d=document.createElement('div');
-    d.className='field';
-    d.innerHTML='<label for="p'+i+'">Player '+(i+1)+'</label>'+
-      '<input type="text" class="nameField" id="p'+i+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">';
-    nameInputsEl.appendChild(d);
+  var i, courts=courtCount();
+
+  if(state.mode==='pairs'){
+    nameInputsEl.className='';                       // pairs stack full width
+    for(i=0;i<state.pairCount;i++){
+      var pb=document.createElement('div');
+      pb.className='pair-block';
+      pb.innerHTML='<label for="p'+(i*2)+'">Pair '+(i+1)+'</label>'+
+        '<div class="pair-inputs">'+
+          '<input type="text" class="nameField" id="p'+(i*2)+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">'+
+          '<span class="amp">&amp;</span>'+
+          '<input type="text" class="nameField" id="p'+(i*2+1)+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">'+
+        '</div>';
+      nameInputsEl.appendChild(pb);
+    }
+    var byes = state.pairCount%2===1;
+    $('lineupHint').textContent='Enter both names for each pair. '+courts+
+      (courts===1?' court':' courts')+' running'+
+      (byes?', one pair sits out each round.':', every pair plays every round.');
+  } else {
+    nameInputsEl.className='grid2';
+    for(i=0;i<state.count;i++){
+      var d=document.createElement('div');
+      d.className='field';
+      d.innerHTML='<label for="p'+i+'">Player '+(i+1)+'</label>'+
+        '<input type="text" class="nameField" id="p'+i+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">';
+      nameInputsEl.appendChild(d);
+    }
+    var sit=state.count-courts*4;
+    $('lineupHint').textContent='Enter all '+state.count+' names. '+courts+
+      (courts===1?' court':' courts')+' running'+
+      (sit?', '+sit+(sit===1?' player sits':' players sit')+' out each round.':', everyone plays every round.');
   }
-  var fields=nameInputsEl.querySelectorAll('.nameField');
-  [].forEach.call(fields, function(f,i){
-    if(existing[i]) f.value=existing[i];
+
+  [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f,idx){
+    if(existing[idx]) f.value=existing[idx];
     f.addEventListener('input', checkReady);
   });
-  var courts=courtsFor(state.count), sit=state.count-courts*4;
-  $('lineupHint').textContent = 'Enter all '+state.count+' names. '+courts+
-    (courts===1?' court':' courts')+' running'+(sit?', '+sit+(sit===1?' player sits':' players sit')+' out each round.':', everyone plays every round.');
 }
 
 function currentNames(){
@@ -588,13 +723,21 @@ function checkReady(){
 }
 
 function updateFormatNote(){
-  var n=state.count;
-  var rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||defaultRounds(n)));
-  var full=fullRotationRounds(n);
+  var rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||modeDefaultRounds()));
   var pts=parseInt($('pointsInput').value,10);
   var bits=[];
-  if(rounds>=full) bits.push('At <b>'+rounds+' rounds</b> everyone partners everyone at least once.');
-  else bits.push('A full rotation for '+n+' players needs <b>'+full+' rounds</b> — at '+rounds+', some duos won’t get to play together.');
+
+  if(state.mode==='pairs'){
+    var full=fullRoundRobinRounds(state.pairCount);
+    if(rounds===full) bits.push('At <b>'+rounds+' rounds</b> every pair plays every other pair exactly once.');
+    else if(rounds<full) bits.push('A full round-robin for '+state.pairCount+' pairs needs <b>'+full+' rounds</b> — at '+rounds+', some pairs won’t meet.');
+    else bits.push('A full round-robin is '+full+' rounds; at <b>'+rounds+'</b> the fixtures start coming round again.');
+  } else {
+    var fullR=fullRotationRounds(state.count);
+    if(rounds>=fullR) bits.push('At <b>'+rounds+' rounds</b> everyone partners everyone at least once.');
+    else bits.push('A full rotation for '+state.count+' players needs <b>'+fullR+' rounds</b> — at '+rounds+', some duos won’t get to play together.');
+  }
+
   if(pts>0) bits.push('Each match is played to <b>'+pts+' points</b>; type one team’s score and the other fills itself in.');
   else bits.push('Free scoring — type both teams’ scores yourself.');
   $('formatNote').innerHTML=bits.join(' ');
@@ -610,10 +753,12 @@ $('startBtn').addEventListener('click', function(){
   // let the button repaint before the (brief) solver runs
   setTimeout(function(){
     state.players=currentNames();
-    state.rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||defaultRounds(state.count)));
+    state.rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||modeDefaultRounds()));
     state.points=Math.max(0, Math.min(99, parseInt($('pointsInput').value,10)||0));
     state.seed=(Date.now()>>>0)||1;
-    state.schedule=buildSchedule(state.count, state.rounds, state.seed);
+    state.schedule = state.mode==='pairs'
+      ? buildPairSchedule(state.pairCount, state.rounds)
+      : buildSchedule(state.count, state.rounds, state.seed);
     state.scores=state.schedule.map(function(r){ return r.courts.map(function(){ return {A:null,B:null}; }); });
     state.currentRound=0;
     state.step=1;
@@ -651,8 +796,11 @@ function showStep(step){
 }
 
 function enterPlay(){
-  var courts=courtsFor(state.count);
-  $('subLine').textContent=state.players.length+' players · '+state.rounds+' rounds · '+
+  var courts=courtCount();
+  var who = state.mode==='pairs'
+    ? state.pairCount+' pairs'
+    : state.players.length+' players';
+  $('subLine').textContent=who+' · '+state.rounds+' rounds · '+
     courts+(courts===1?' court':' courts');
   $('footLine').innerHTML='Canary Wharf · scores save on this phone automatically';
   renderRound(); renderMiniBoard(); showStep(1);
@@ -717,8 +865,9 @@ function renderRound(){
   if(round.sitting.length){
     var s=document.createElement('div');
     s.className='sitout';
+    var joiner = state.mode==='pairs' ? ' &amp; ' : ' · ';
     s.innerHTML='<span class="lab">Sitting out</span><span class="who">'+
-      round.sitting.map(function(i){ return esc(state.players[i]); }).join(' · ')+'</span>';
+      round.sitting.map(function(i){ return esc(state.players[i]); }).join(joiner)+'</span>';
     courtsEl.appendChild(s);
   }
 
@@ -781,7 +930,7 @@ $('nextRound').addEventListener('click', function(){
    ============================================================ */
 
 function computeStandings(){
-  var n=state.count;
+  var n=state.players.length;
   var totals=new Array(n).fill(0), played=new Array(n).fill(0),
       wins=new Array(n).fill(0), against=new Array(n).fill(0);
 
@@ -799,9 +948,21 @@ function computeStandings(){
       }
     });
   }
-  var rows=state.players.map(function(name,i){
-    return { name:name, total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i] };
-  });
+  var rows;
+  if(state.mode==='pairs'){
+    // both members of a pair always post identical figures, so report the pair once
+    rows=pairsFor(state.pairCount).map(function(pr){
+      var i=pr[0];
+      return {
+        name: state.players[pr[0]]+' & '+state.players[pr[1]],
+        total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i]
+      };
+    });
+  } else {
+    rows=state.players.map(function(name,i){
+      return { name:name, total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i] };
+    });
+  }
   rows.sort(function(x,y){
     return y.total-x.total || y.diff-x.diff || y.wins-x.wins || x.name.localeCompare(y.name);
   });
@@ -846,17 +1007,23 @@ $('backToPlay').addEventListener('click', function(){ renderRound(); renderMiniB
 $('resetBtn').addEventListener('click', function(){
   if(!confirm('Start a new tournament? The current scores will be cleared.')) return;
   clearSave();
-  state={ count:state.count, players:[], rounds:defaultRounds(state.count), points:state.points,
+  state={ mode:state.mode, count:state.count, pairCount:state.pairCount,
+          players:[], rounds:modeDefaultRounds(), points:state.points,
           schedule:[], scores:[], currentRound:0, step:0, seed:1 };
   [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f){ f.value=''; });
   $('resumeBtn').style.display='none';
-  $('subLine').textContent='Partners rotate every round. Highest individual total wins.';
+  $('subLine').textContent = state.mode==='pairs'
+    ? 'Same partner all day. Every pair plays every other pair.'
+    : 'Partners rotate every round. Highest individual total wins.';
+  $('roundsInput').value=state.rounds;
   checkReady(); updateFormatNote(); showStep(0);
 });
 
 $('copyBtn').addEventListener('click', function(){
   var rows=computeStandings(), btn=this;
-  var text='AMERICANO — '+state.players.length+' players, '+state.rounds+' rounds\n';
+  var text = state.mode==='pairs'
+    ? 'PADEL — '+state.pairCount+' pairs, '+state.rounds+' rounds\n'
+    : 'AMERICANO — '+state.players.length+' players, '+state.rounds+' rounds\n';
   rows.forEach(function(s,i){
     text+=(i+1)+'. '+s.name+' — '+s.total+' pts ('+s.wins+'W, '+s.played+' played)\n';
   });
@@ -881,21 +1048,22 @@ function fallbackCopy(text, cb){
    BOOT
    ============================================================ */
 
-setCount(8);
-$('roundsInput').value=state.rounds;
-updateFormatNote();
+setMode('rotate');
 
 var saved=load();
 if(saved){
-  state.count=saved.count;
-  setCount(saved.count);
+  state.mode = saved.mode==='pairs' ? 'pairs' : 'rotate';   // saves predating this mode are Americano
+  state.count = saved.count || 8;
+  state.pairCount = saved.pairCount || 4;
+  setMode(state.mode);
   [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f,i){ f.value=saved.players[i]||''; });
   $('roundsInput').value=saved.rounds;
   $('pointsInput').value=saved.points;
   updateFormatNote(); checkReady();
   var btn=$('resumeBtn');
   btn.style.display='block';
-  btn.textContent='Resume saved tournament ('+saved.players.length+' players)';
+  btn.textContent='Resume saved tournament ('+
+    (state.mode==='pairs' ? saved.pairCount+' pairs' : saved.players.length+' players')+')';
 }
 
 window.addEventListener('beforeunload', save);

@@ -8,6 +8,26 @@ builds a rotation where partners change every round and individual points decide
 No install, no account, no backend. Add it to your phone's home screen and it runs like an app —
 including with no signal at the court.
 
+## Two formats
+
+**Rotating partners (Americano)** — partners change every round and individual points decide it.
+
+**Fixed pairs** — you keep the partner you turned up with, and it runs a round-robin between the
+pairs. Pick 2–6 pairs; with an odd number, one pair sits out each round and the byes rotate so
+everyone gets the same number. Standings are by pair.
+
+| Pairs | Rounds | Courts | Fixtures |
+|------:|-------:|-------:|:---------|
+| 3     | 3      | 1      | every pair meets every other once, one bye per round |
+| 4     | 3      | 2      | all 6 fixtures, no byes |
+| 5     | 5      | 2      | all 10 fixtures, one bye per round |
+| 6     | 5      | 3      | all 15 fixtures, no byes |
+
+Set more rounds than a full round-robin and the fixtures simply cycle round again.
+
+> Don't fake fixed pairs by typing pair names into 4-player mode — it would put *two* pairs on
+> the same side of the net rather than pitting them against each other.
+
 ## What it does
 
 - **4 to 12 players.** Courts, rounds and sit-outs all adapt to the number you pick.
