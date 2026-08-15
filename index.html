@@ -928,25 +928,63 @@ function checkReady(){
   return filled && !dupes;
 }
 
+function roundsWord(n){ return n+(n===1?' round':' rounds'); }
+function times(n){
+  return n===1 ? 'once' : n===2 ? 'twice' : n+' times';
+}
+
+// Exact, because the pair round-robin is deterministic: walk the fixture list for
+// however many rounds were asked for and count who meets whom.
+function pairMeetings(P, R){
+  var rr=roundRobin(P), period=rr.length, met={}, i, j, r;
+  for(i=0;i<P;i++) for(j=i+1;j<P;j++) met[i+'-'+j]=0;
+  for(r=0;r<R;r++){
+    rr[r%period].matches.forEach(function(m){
+      var a=Math.min(m[0],m[1]), b=Math.max(m[0],m[1]);
+      met[a+'-'+b]++;
+    });
+  }
+  var vals=Object.keys(met).map(function(k){ return met[k]; });
+  return { min:Math.min.apply(null,vals), max:Math.max.apply(null,vals) };
+}
+
 function updateFormatNote(){
   var rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||modeDefaultRounds()));
   var pts=parseInt($('pointsInput').value,10);
   var bits=[];
 
   if(state.mode==='pairs'){
-    var full=fullRoundRobinRounds(state.pairCount);
-    if(rounds===full) bits.push('At <b>'+rounds+' rounds</b> every pair plays every other pair exactly once.');
-    else if(rounds<full) bits.push('A full round-robin for '+state.pairCount+' pairs needs <b>'+full+' rounds</b> — at '+rounds+', some pairs won’t meet.');
-    else bits.push('A full round-robin is '+full+' rounds; at <b>'+rounds+'</b> the fixtures start coming round again.');
+    var P=state.pairCount, full=fullRoundRobinRounds(P), m=pairMeetings(P, rounds);
+    if(m.min===m.max && m.min>0){
+      bits.push('At <b>'+roundsWord(rounds)+'</b> every pair plays every other pair <b>'+times(m.min)+'</b>.');
+    } else if(m.min===0){
+      bits.push('At <b>'+roundsWord(rounds)+'</b> each pair meets some of the others '+
+        (m.max===1?'once':'up to '+times(m.max))+', but not all of them — a full round-robin for '+
+        P+' pairs takes <b>'+full+' rounds</b>.');
+    } else {
+      bits.push('At <b>'+roundsWord(rounds)+'</b> every pair plays every other pair <b>'+times(m.min)+
+        '</b>, and some of them '+times(m.max)+'.');
+    }
   } else {
-    var fullR=fullRotationRounds(state.count);
-    if(rounds>=fullR) bits.push('At <b>'+rounds+' rounds</b> everyone partners everyone at least once.');
-    else bits.push('A full rotation for '+state.count+' players needs <b>'+fullR+' rounds</b> — at '+rounds+', some duos won’t get to play together.');
+    var n=state.count, fullR=fullRotationRounds(n);
+    if(rounds<fullR){
+      bits.push('A full rotation for '+n+' players takes <b>'+fullR+' rounds</b> — at '+rounds+
+        ', some duos won’t get to play together at all.');
+    } else if(PERFECT[n] && rounds===PERFECT[n].length){
+      // these come from the shipped tables, so the figures are guaranteed
+      bits.push('At <b>'+roundsWord(rounds)+'</b> you partner every other player <b>exactly once</b>'+
+        (n===12 ? ' and face each of them once to three times.' : ' and face each of them <b>exactly twice</b>.'));
+    } else {
+      var each = rounds*courtsFor(n)*2 / (n*(n-1)/2);
+      var pretty = (Math.round(each*10)/10).toString().replace('.0','');
+      bits.push('At <b>'+roundsWord(rounds)+'</b> everyone partners everyone at least once — about <b>'+
+        pretty+'</b> '+(pretty==='1'?'time':'times')+' each on average.');
+    }
   }
 
   if(isTimed()){
     bits.push('Each round runs <b>'+state.minutes+' minutes</b>. Log the games each side won — '+
-      'nothing is capped, so 6–4 stays 6–4. Totals decide the table.');
+      'nothing is capped, so 6–4 stays 6–4. <b>Matches won</b> decide the table, games break ties.');
   } else if(pts>0){
     bits.push('Each match is played to <b>'+pts+' points</b>; type one team’s score and the other fills itself in.');
   } else {
