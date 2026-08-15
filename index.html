@@ -113,30 +113,53 @@
     padding:var(--safe-top) 24px calc(var(--safe-bottom) + 24px);
   }
   .boot.gone{opacity:0;pointer-events:none;transition:opacity .45s ease;}
-  .boot-inner{display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .boot-inner{display:flex;flex-direction:column;align-items:center;gap:16px;}
+
+  /* the mark: ball flies in along the arc, trails settle in behind it */
+  .boot-mark{width:clamp(112px,34vw,152px);height:auto;overflow:visible;}
+  .mk-trail path{fill:var(--line);}
+  .mk-ball path{fill:var(--accent);}
+  .mk-trail,.mk-ball{transform-box:fill-box;transform-origin:center;}
+  .mk-ball{animation:ballFly 1.15s cubic-bezier(.22,.65,.3,1) both;}
+  .mk-t1{animation:trailIn .5s ease-out .42s both;}
+  .mk-t2{animation:trailIn .5s ease-out .60s both;}
+  @keyframes ballFly{
+    0%   {opacity:0;transform:translate(-46px,-40px) scale(.35) rotate(-28deg);}
+    55%  {opacity:1;}
+    78%  {transform:translate(3px,3px) scale(1.06) rotate(4deg);}
+    100% {opacity:1;transform:none;}
+  }
+  @keyframes trailIn{
+    from{opacity:0;transform:translate(-14px,-10px) scale(.9);}
+    to  {opacity:1;transform:none;}
+  }
+
   .boot-logo{
     font-family:'Bebas Neue',Impact,sans-serif;
     font-size:clamp(44px,13vw,68px);letter-spacing:.03em;line-height:.9;margin:0;
     color:var(--line);
-    animation:bootIn .6s cubic-bezier(.2,.7,.3,1) both;
+    animation:bootIn .55s cubic-bezier(.2,.7,.3,1) .85s both;
   }
   .boot-logo span{color:var(--accent);}
   .boot-line{
     font-family:'JetBrains Mono',ui-monospace,monospace;
-    font-size:12.5px;color:var(--muted);margin:0;letter-spacing:.02em;
-    animation:bootIn .6s cubic-bezier(.2,.7,.3,1) .25s both;
+    font-size:12.5px;color:var(--muted);margin:0;letter-spacing:.02em;text-align:center;
+    animation:bootIn .55s cubic-bezier(.2,.7,.3,1) 1.05s both;
   }
-  .boot-ball{
-    width:34px;height:34px;border-radius:50%;
-    background:var(--accent);
-    box-shadow:inset -6px -4px 0 -2px rgba(10,42,32,.18);
-    animation:bootBounce 1s cubic-bezier(.4,0,.6,1) infinite;
+  .boot-go{
+    margin-top:10px;min-width:148px;
+    background:var(--accent);color:#0A2A20;
+    font-size:15.5px;font-weight:700;padding:14px 26px;border-radius:11px;
+    animation:bootIn .5s cubic-bezier(.2,.7,.3,1) 1.3s both;
   }
   @keyframes bootIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-  @keyframes bootBounce{
-    0%,100%{transform:translateY(-14px) scaleX(.96);}
-    50%{transform:translateY(6px) scaleX(1.06) scaleY(.94);}
+
+  .btn-back{
+    background:transparent;border:none;color:var(--muted);
+    font-size:13.5px;font-weight:600;padding:6px 2px 10px;
+    display:inline-flex;align-items:center;gap:2px;
   }
+  .btn-back:hover{color:var(--line);}
 
   /* ---- screen transitions ---- */
   section.enter{animation:screenIn .32s cubic-bezier(.2,.7,.3,1) both;}
@@ -372,9 +395,20 @@
 <!-- SPLASH -->
 <div class="boot" id="boot">
   <div class="boot-inner">
-    <div class="boot-ball" aria-hidden="true"></div>
+    <svg class="boot-mark" id="bootMark" viewBox="0 0 100 100" aria-label="PadelMania" role="img">
+      <g class="mk-trail mk-t1">
+        <path d="M 6 44 C 22 20, 54 8, 80 22 C 58 14, 33 26, 21 45 C 17 52, 8 52, 6 44 Z"/>
+      </g>
+      <g class="mk-trail mk-t2">
+        <path d="M 12 63 C 30 39, 62 27, 88 41 C 66 33, 41 45, 29 64 C 25 71, 14 71, 12 63 Z"/>
+      </g>
+      <g class="mk-ball">
+        <path d="M 22 82 C 42 60, 68 48, 84 58 C 98 68, 94 90, 74 96 C 55 101, 35 92, 22 82 Z"/>
+      </g>
+    </svg>
     <h1 class="boot-logo">PADEL<span>MANIA</span></h1>
     <p class="boot-line">When amateurs behave like pros :D</p>
+    <button type="button" class="boot-go" id="bootGo">Go</button>
   </div>
 </div>
 
@@ -468,6 +502,7 @@
 
   <!-- STEP 3: PLAY -->
   <section id="step-play" style="display:none;">
+    <button type="button" class="btn-back" id="playBack">‹ Back to setup</button>
     <div class="round-nav">
       <button class="nav-btn" id="prevRound" aria-label="Previous round">‹</button>
       <div class="round-label" id="roundLabel"></div>
@@ -1043,8 +1078,41 @@ function renderSteps(){
   });
 }
 
+function prevStep(){
+  var f=flow(), i=f.indexOf(state.step);
+  return i>0 ? f[i-1] : null;
+}
+function anyScores(){
+  return (state.scores||[]).some(function(round){
+    return round.some(function(m){ return m.A!==null || m.B!==null; });
+  });
+}
+// One step back through whichever flow we're in. Leaving the play screen means the
+// schedule gets rebuilt, so any scores already entered would be lost -- ask first.
+function goBackOne(){
+  var p=prevStep();
+  if(!p) return false;
+  if(state.step==='play' && anyScores() &&
+     !confirm('Go back to the setup? The schedule will be rebuilt and the scores so far will be lost.')){
+    return false;
+  }
+  if(p==='draw'){ goStep('draw', true); runDraw(); }
+  else goStep(p, true);
+  return true;
+}
+$('playBack').addEventListener('click', goBackOne);
+
+// Let the phone's own back gesture/button walk the same path.
+var navLock=false;
+window.addEventListener('popstate', function(){
+  navLock=true;
+  if(!goBackOne()) history.back();     // nothing left of ours; let the browser leave
+  navLock=false;
+});
+
 function goStep(step, back){
   state.step=step;
+  if(!navLock){ try{ history.pushState({padel:step}, ''); }catch(e){} }
   Object.keys(SECTIONS).forEach(function(k){
     $(SECTIONS[k]).style.display = k===step ? 'block' : 'none';
   });
@@ -1234,19 +1302,33 @@ function computeStandings(){
       return { name:name, total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i] };
     });
   }
-  rows.sort(function(x,y){
-    return y.total-x.total || y.diff-x.diff || y.wins-x.wins || x.name.localeCompare(y.name);
-  });
+  // On the clock, matches finish on wildly different scorelines -- a scrappy 12-8 would
+  // otherwise outrank a comfortable 6-2 win. So timed rounds rank on matches won first
+  // and use games only to separate ties. A fixed points total is the same size every
+  // match, so there the running total is the fair measure and stays primary.
+  rows.sort(isTimed()
+    ? function(x,y){
+        return y.wins-x.wins || y.diff-x.diff || y.total-x.total || x.name.localeCompare(y.name);
+      }
+    : function(x,y){
+        return y.total-x.total || y.diff-x.diff || y.wins-x.wins || x.name.localeCompare(y.name);
+      });
   return rows;
 }
 
 function renderMiniBoard(){
   var rows=computeStandings();
   $('miniBoard').innerHTML=rows.map(function(s,i){
+    // the headline figure must be whatever the table is actually ranked on
+    var lead = isTimed() ? s.wins : s.total;
+    var unit = isTimed() ? (s.wins===1?'win':'wins') : unitLabel(true);
+    var sub  = isTimed()
+      ? s.total+' '+unitLabel(true)+' · '+s.played+' played'
+      : s.played+(s.played===1?' match':' matches')+' played';
     return '<div class="board-row">'+
-      '<div class="rank'+(i===0&&s.total>0?' gold':'')+'">'+(i+1)+'</div>'+
-      '<div class="board-name">'+esc(s.name)+'<small>'+s.played+(s.played===1?' match':' matches')+' played</small></div>'+
-      '<div class="board-pts">'+s.total+'<small>'+unitLabel(true)+'</small></div>'+
+      '<div class="rank'+(i===0&&s.played>0?' gold':'')+'">'+(i+1)+'</div>'+
+      '<div class="board-name">'+esc(s.name)+'<small>'+sub+'</small></div>'+
+      '<div class="board-pts">'+lead+'<small>'+unit+'</small></div>'+
     '</div>';
   }).join('');
 }
@@ -1257,8 +1339,11 @@ function renderFullBoard(){
     return '<div class="board-row">'+
       '<div class="rank'+(i===0?' gold':'')+'">'+(i+1)+'</div>'+
       '<div class="board-name">'+(i===0?'<span class="crown">♛</span>':'')+esc(s.name)+
-        '<small>'+s.wins+(s.wins===1?' win':' wins')+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff</small></div>'+
-      '<div class="board-pts">'+s.total+'<small>'+unitLabel(true)+'</small></div>'+
+        '<small>'+(isTimed()
+            ? s.total+' '+unitLabel(true)+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff'
+            : s.wins+(s.wins===1?' win':' wins')+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff')+'</small></div>'+
+      '<div class="board-pts">'+(isTimed()?s.wins:s.total)+
+        '<small>'+(isTimed()?(s.wins===1?'win':'wins'):unitLabel(true))+'</small></div>'+
     '</div>';
   }).join('');
 
@@ -1267,8 +1352,14 @@ function renderFullBoard(){
   for(var r=0;r<state.rounds;r++) if(roundComplete(r)) done++;
   var hint;
   if(!playedAny) hint='No scores entered yet — standings update as you type them in.';
-  else if(done<state.rounds) hint=rows[0].name+' leads on '+rows[0].total+' '+unitLabel(true)+', with '+(state.rounds-done)+' of '+state.rounds+' rounds still to score.';
-  else hint=rows[0].name+' takes it on '+rows[0].total+' '+unitLabel(true)+'.';
+  else {
+    var lead = isTimed()
+      ? rows[0].wins+(rows[0].wins===1?' win':' wins')
+      : rows[0].total+' '+unitLabel(true);
+    hint = done<state.rounds
+      ? rows[0].name+' leads on '+lead+', with '+(state.rounds-done)+' of '+state.rounds+' rounds still to score.'
+      : rows[0].name+' takes it on '+lead+'.';
+  }
   $('resultsHint').textContent=hint;
 }
 
@@ -1348,12 +1439,11 @@ if(saved){
     (state.mode==='pairs' ? saved.pairCount+' pairs' : saved.players.length+' players')+')';
 }
 
-/* ---- splash: long enough to read the line, gone before it annoys ---- */
+/* ---- splash: stays until you tap Go, so the mark actually gets watched ---- */
 (function(){
   var boot=$('boot');
   if(!boot) return;
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var hold = reduced ? 300 : 1500;
   var dismissed=false;
   function dismiss(){
     if(dismissed) return;
@@ -1361,8 +1451,9 @@ if(saved){
     boot.classList.add('gone');
     setTimeout(function(){ boot.style.display='none'; }, reduced ? 0 : 460);
   }
-  setTimeout(dismiss, hold);
-  boot.addEventListener('click', dismiss);      // impatient thumbs
+  $('bootGo').addEventListener('click', dismiss);
+  // tapping the artwork works too, but only once it has finished flying in
+  setTimeout(function(){ boot.addEventListener('click', dismiss); }, reduced ? 0 : 1300);
 })();
 
 window.addEventListener('beforeunload', save);

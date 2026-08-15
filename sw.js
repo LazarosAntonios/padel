@@ -1,6 +1,8 @@
 // Offline support: the courts have patchy signal, so the app must run with no network.
 // HTML is network-first (so updates land promptly), static assets are cache-first.
-const VERSION = 'americano-v1';
+// Bump on every release: the old cache is deleted on activate, so a new version
+// is how installed phones pick up changed icons and markup.
+const VERSION = 'padelmania-v2';
 const ASSETS = [
   './',
   './index.html',

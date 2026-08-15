@@ -34,8 +34,15 @@ screen, and **Draw again** redraws until you like the look of it.
 other fills itself in, because the two must add up.
 
 **On the clock** — each round runs for a set number of minutes (5, 10, 15, 20, 25 or 30) and you
-log the games each side won. Nothing is capped and nothing is derived, so 6–4 stays 6–4. Totals
-decide the table, and standings are counted in games rather than points.
+log the games each side won. Nothing is capped and nothing is derived, so 6–4 stays 6–4.
+
+Timed rounds are **ranked on matches won**, not games. Sides of different standard finish on
+wildly different scorelines in the same quarter of an hour — one court ends 6–2 while another
+ends 12–8 — so counting games would put a team that lost 12–8 above a team that won 6–2. Games
+are still recorded and shown, and break ties.
+
+A fixed points total is the same size every match, so there the running total stays the primary
+measure, exactly as an Americano should be.
 
 > Don't fake fixed pairs by typing pair names into 4-player rotating mode — it would put *two*
 > pairs on the same side of the net rather than pitting them against each other.
@@ -47,7 +54,9 @@ decide the table, and standings are counted in games rather than points.
 - **Even sit-outs.** When the count doesn't divide by four, nobody sits out twice before
   everyone has sat out once.
 - **Points or a clock.** Play to a fixed total, or run timed rounds and log the games won.
-- **Live standings** by total, with difference and match wins as tie-breaks.
+- **Live standings**, ranked on the measure that actually fits the format (see above).
+- **Back out at any point** — every screen has a back control, and the phone's own back
+  gesture walks the same path.
 - **Fits round the notch.** Insets itself clear of the Dynamic Island and the home indicator.
 - **Saves automatically** on the scorekeeper's phone — a refresh, a locked screen or a closed
   tab won't lose the day.
