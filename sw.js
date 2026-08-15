@@ -2,7 +2,7 @@
 // HTML is network-first (so updates land promptly), static assets are cache-first.
 // Bump on every release: the old cache is deleted on activate, so a new version
 // is how installed phones pick up changed icons and markup.
-const VERSION = 'padelmania-v2';
+const VERSION = 'padelmania-v3';
 const ASSETS = [
   './',
   './index.html',

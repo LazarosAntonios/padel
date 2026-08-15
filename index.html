@@ -116,21 +116,21 @@
   .boot-inner{display:flex;flex-direction:column;align-items:center;gap:16px;}
 
   /* the mark: ball flies in along the arc, trails settle in behind it */
-  .boot-mark{width:clamp(112px,34vw,152px);height:auto;overflow:visible;}
-  .mk-trail path{fill:var(--line);}
-  .mk-ball path{fill:var(--accent);}
+  /* viewBox is ~380 units across, so the animation offsets are in those units too */
+  .boot-mark{width:clamp(150px,46vw,196px);height:auto;overflow:visible;}
+  .mk-trail path, .mk-ball path{fill:var(--line);}
   .mk-trail,.mk-ball{transform-box:fill-box;transform-origin:center;}
   .mk-ball{animation:ballFly 1.15s cubic-bezier(.22,.65,.3,1) both;}
   .mk-t1{animation:trailIn .5s ease-out .42s both;}
   .mk-t2{animation:trailIn .5s ease-out .60s both;}
   @keyframes ballFly{
-    0%   {opacity:0;transform:translate(-46px,-40px) scale(.35) rotate(-28deg);}
+    0%   {opacity:0;transform:translate(-175px,-152px) scale(.35) rotate(-28deg);}
     55%  {opacity:1;}
-    78%  {transform:translate(3px,3px) scale(1.06) rotate(4deg);}
+    78%  {transform:translate(11px,11px) scale(1.06) rotate(4deg);}
     100% {opacity:1;transform:none;}
   }
   @keyframes trailIn{
-    from{opacity:0;transform:translate(-14px,-10px) scale(.9);}
+    from{opacity:0;transform:translate(-53px,-38px) scale(.9);}
     to  {opacity:1;transform:none;}
   }
 
@@ -395,15 +395,21 @@
 <!-- SPLASH -->
 <div class="boot" id="boot">
   <div class="boot-inner">
-    <svg class="boot-mark" id="bootMark" viewBox="0 0 100 100" aria-label="PadelMania" role="img">
+    <svg class="boot-mark" id="bootMark" viewBox="-2 -49 380 380" aria-label="PadelMania" role="img">
       <g class="mk-trail mk-t1">
-        <path d="M 6 44 C 22 20, 54 8, 80 22 C 58 14, 33 26, 21 45 C 17 52, 8 52, 6 44 Z"/>
+        <path d="M 40 132 C 76 124, 102 100, 130 76 C 168 43, 216 24, 256 34
+                 C 282 41, 300 58, 308 76 C 288 57, 258 49, 228 58
+                 C 196 68, 166 96, 138 118 C 110 140, 78 148, 40 132 Z"/>
       </g>
       <g class="mk-trail mk-t2">
-        <path d="M 12 63 C 30 39, 62 27, 88 41 C 66 33, 41 45, 29 64 C 25 71, 14 71, 12 63 Z"/>
+        <path d="M 42 175 C 82 170, 112 145, 140 121 C 178 89, 226 71, 266 82
+                 C 296 91, 314 115, 312 140 C 296 114, 268 100, 238 106
+                 C 204 113, 174 139, 144 161 C 114 183, 80 190, 42 175 Z"/>
       </g>
       <g class="mk-ball">
-        <path d="M 22 82 C 42 60, 68 48, 84 58 C 98 68, 94 90, 74 96 C 55 101, 35 92, 22 82 Z"/>
+        <path d="M 92 216 C 134 209, 166 184, 196 159 C 236 126, 284 114, 311 134
+                 C 333 151, 336 183, 318 209 C 294 244, 244 258, 202 250
+                 C 160 242, 122 227, 92 216 Z"/>
       </g>
     </svg>
     <h1 class="boot-logo">PADEL<span>MANIA</span></h1>
