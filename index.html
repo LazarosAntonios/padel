@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0F3D2E">
-<meta name="description" content="Americano padel tournament scoring — fair rotations for 4 to 12 players, live standings, works offline.">
+<meta name="description" content="PadelMania — padel tournament scoring. Rotating Americano or fixed pairs, points or timed rounds, live standings, works offline.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Americano">
+<meta name="apple-mobile-web-app-title" content="PadelMania">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Americano — Padel Day</title>
+<title>PadelMania</title>
 </head>
 <body>
 <style>
@@ -104,6 +104,90 @@
   .card .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px;line-height:1.5;}
 
   /* ---- player count chips ---- */
+  /* ---- splash ---- */
+  .boot{
+    position:fixed;inset:0;z-index:200;
+    background:var(--court);
+    background-image:radial-gradient(circle at 50% 42%, rgba(212,225,97,0.10), transparent 62%);
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:var(--safe-top) 24px calc(var(--safe-bottom) + 24px);
+  }
+  .boot.gone{opacity:0;pointer-events:none;transition:opacity .45s ease;}
+  .boot-inner{display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .boot-logo{
+    font-family:'Bebas Neue',Impact,sans-serif;
+    font-size:clamp(44px,13vw,68px);letter-spacing:.03em;line-height:.9;margin:0;
+    color:var(--line);
+    animation:bootIn .6s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .boot-logo span{color:var(--accent);}
+  .boot-line{
+    font-family:'JetBrains Mono',ui-monospace,monospace;
+    font-size:12.5px;color:var(--muted);margin:0;letter-spacing:.02em;
+    animation:bootIn .6s cubic-bezier(.2,.7,.3,1) .25s both;
+  }
+  .boot-ball{
+    width:34px;height:34px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:inset -6px -4px 0 -2px rgba(10,42,32,.18);
+    animation:bootBounce 1s cubic-bezier(.4,0,.6,1) infinite;
+  }
+  @keyframes bootIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  @keyframes bootBounce{
+    0%,100%{transform:translateY(-14px) scaleX(.96);}
+    50%{transform:translateY(6px) scaleX(1.06) scaleY(.94);}
+  }
+
+  /* ---- screen transitions ---- */
+  section.enter{animation:screenIn .32s cubic-bezier(.2,.7,.3,1) both;}
+  section.enter-back{animation:screenBack .32s cubic-bezier(.2,.7,.3,1) both;}
+  @keyframes screenIn{from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:none;}}
+  @keyframes screenBack{from{opacity:0;transform:translateX(-16px);}to{opacity:1;transform:none;}}
+
+  /* ---- format picker ---- */
+  .formats{display:flex;flex-direction:column;gap:10px;}
+  .fmt{
+    display:flex;align-items:flex-start;gap:13px;text-align:left;
+    background:var(--court-dark);border:1px solid rgba(245,243,236,.12);
+    border-radius:12px;padding:15px 15px;color:var(--line);width:100%;
+    transition:border-color .18s,background .18s,transform .08s;
+  }
+  .fmt:hover{border-color:rgba(212,225,97,.45);}
+  .fmt[aria-pressed="true"]{border-color:var(--accent);background:rgba(212,225,97,.10);}
+  .fmt-ico{
+    flex:0 0 34px;height:34px;border-radius:9px;
+    background:var(--accent-dim);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-size:17px;
+  }
+  .fmt-txt{min-width:0;}
+  .fmt-txt b{display:block;font-size:15px;font-weight:700;margin-bottom:3px;}
+  .fmt-txt small{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.45;}
+
+  /* ---- the draw ---- */
+  .draw-row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--court-dark);border:1px solid rgba(245,243,236,.1);
+    border-radius:11px;padding:13px 14px;margin-bottom:9px;
+  }
+  .draw-no{
+    font-family:'Bebas Neue',Impact,sans-serif;font-size:19px;color:var(--muted);
+    width:20px;flex:0 0 20px;
+  }
+  .draw-names{flex:1;font-size:15.5px;font-weight:600;overflow-wrap:anywhere;}
+  .draw-names i{font-style:normal;color:var(--muted);font-weight:400;margin:0 5px;}
+  .draw-row.reveal{animation:dealIn .42s cubic-bezier(.2,.7,.3,1) both;}
+  @keyframes dealIn{
+    from{opacity:0;transform:translateY(14px) scale(.97);}
+    to{opacity:1;transform:none;}
+  }
+  .draw-row.rolling .draw-names{color:var(--muted);}
+  #drawList.shuffling .draw-row{animation:jitter .28s ease-in-out infinite;}
+  @keyframes jitter{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-3px);}
+    75%{transform:translateX(3px);}
+  }
+
   /* format switch */
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .seg button{
@@ -285,32 +369,53 @@
   }
 </style>
 
-<div class="wrap">
+<!-- SPLASH -->
+<div class="boot" id="boot">
+  <div class="boot-inner">
+    <div class="boot-ball" aria-hidden="true"></div>
+    <h1 class="boot-logo">PADEL<span>MANIA</span></h1>
+    <p class="boot-line">When amateurs behave like pros :D</p>
+  </div>
+</div>
+
+<div class="wrap" id="app">
 
   <header>
-    <div class="kicker" id="kicker">Canary Wharf · Individual Scoring</div>
-    <h1>AMERI<span>CANO</span></h1>
-    <div class="sub" id="subLine">Partners rotate every round. Highest individual total wins.</div>
+    <div class="kicker" id="kicker">Padel Day</div>
+    <h1>PADEL<span>MANIA</span></h1>
+    <div class="sub" id="subLine">Sort the teams, keep the score, settle it properly.</div>
   </header>
 
-  <div class="steps">
-    <i id="dot0" class="active"></i><i id="dot1"></i><i id="dot2"></i>
-  </div>
+  <div class="steps" id="steps"></div>
 
-  <!-- STEP 0: SETUP -->
-  <section id="step-setup">
+  <!-- STEP 0: FORMAT -->
+  <section id="step-intro">
     <div class="card">
-      <h2>How you're playing</h2>
-      <p class="hint">Americano mixes everyone up. Fixed pairs keeps the teams you turned up with, all day.</p>
-      <div class="seg" id="modeSeg">
-        <button type="button" id="modeRotate" aria-pressed="true">Rotating partners<small>Partners change every round</small></button>
-        <button type="button" id="modePairs" aria-pressed="false">Fixed pairs<small>Same partner all day</small></button>
+      <h2>Pick your format</h2>
+      <p class="hint">How you're pairing up, and how you're keeping score.</p>
+      <div class="formats" id="formatList">
+        <button type="button" class="fmt" data-mode="rotate" data-scoring="points">
+          <span class="fmt-ico" aria-hidden="true">⇄</span>
+          <span class="fmt-txt"><b>Rotating partners</b><small>Americano. New partner every round, highest individual total wins.</small></span>
+        </button>
+        <button type="button" class="fmt" data-mode="pairs" data-scoring="points">
+          <span class="fmt-ico" aria-hidden="true">◎</span>
+          <span class="fmt-txt"><b>Fixed pairs · points</b><small>Same partner all day. Each match played to a set points total.</small></span>
+        </button>
+        <button type="button" class="fmt" data-mode="pairs" data-scoring="time">
+          <span class="fmt-ico" aria-hidden="true">◷</span>
+          <span class="fmt-txt"><b>Fixed pairs · on the clock</b><small>Same partner all day. Timed rounds, log the games each side won.</small></span>
+        </button>
       </div>
     </div>
+    <button class="btn-ghost" id="resumeBtn" style="width:100%;display:none;">Resume saved tournament</button>
+  </section>
 
+  <!-- STEP 1: DETAILS -->
+  <section id="step-setup" style="display:none;">
     <div class="card">
       <h2 id="countHeading">Who's playing</h2>
-      <p class="hint" id="countHint">Pick the number that turned up. Everything below adapts — courts, rounds and who sits out.</p>
+      <p class="hint" id="countHint">Pick the number that turned up.</p>
       <div class="chips" id="countChips"></div>
     </div>
 
@@ -318,24 +423,17 @@
       <h2>Line-up</h2>
       <p class="hint" id="lineupHint">Enter every name.</p>
       <div class="grid2" id="nameInputs"></div>
-      <button type="button" class="btn-ghost" id="shuffleBtn" style="width:100%;margin-top:14px;display:none;">Shuffle the pairs</button>
       <div class="note warn" id="dupeNote" style="display:none;">Two players share a name — give them something distinct so the scoreboard makes sense.</div>
     </div>
 
     <div class="card">
       <h2>Format</h2>
-      <p class="hint">Play each match to a fixed number of points, or put a clock on it and log the games won.</p>
-      <div class="seg" id="scoringSeg">
-        <button type="button" id="scorePoints" aria-pressed="true">Points<small>First to a set total</small></button>
-        <button type="button" id="scoreTime" aria-pressed="false">On the clock<small>Log games won</small></button>
-      </div>
-
-      <div id="pointsWrap" class="field" style="margin-top:16px;">
+      <div id="pointsWrap" class="field">
         <label for="pointsInput">Points per match</label>
         <input type="number" id="pointsInput" min="0" max="99" value="24" inputmode="numeric">
       </div>
 
-      <div id="minutesWrap" style="margin-top:16px;display:none;">
+      <div id="minutesWrap" style="display:none;">
         <label>Minutes per round</label>
         <div class="chips mins" id="minuteChips"></div>
       </div>
@@ -348,11 +446,27 @@
       <div class="note" id="formatNote"></div>
     </div>
 
-    <button class="btn-primary" id="startBtn" disabled>Generate schedule</button>
-    <button class="btn-ghost" id="resumeBtn" style="width:100%;margin-top:10px;display:none;">Resume saved tournament</button>
+    <div class="row-btns">
+      <button class="btn-ghost" id="backToIntro">Back</button>
+      <button class="btn-primary" id="startBtn" disabled>Continue</button>
+    </div>
   </section>
 
-  <!-- STEP 1: PLAY -->
+  <!-- STEP 2: THE DRAW (fixed pairs only) -->
+  <section id="step-draw" style="display:none;">
+    <div class="card">
+      <h2 id="drawHeading">The draw</h2>
+      <p class="hint" id="drawHint">Pairing everyone up…</p>
+      <div id="drawList"></div>
+    </div>
+    <div class="row-btns">
+      <button class="btn-ghost" id="backToSetup">Back</button>
+      <button class="btn-ghost" id="reshuffleBtn">Draw again</button>
+    </div>
+    <button class="btn-primary" id="confirmDraw" style="width:100%;margin-top:10px;">These are the teams</button>
+  </section>
+
+  <!-- STEP 3: PLAY -->
   <section id="step-play" style="display:none;">
     <div class="round-nav">
       <button class="nav-btn" id="prevRound" aria-label="Previous round">‹</button>
@@ -371,7 +485,7 @@
     <button class="btn-ghost" id="finishBtn" style="width:100%;margin-top:4px;">View final results</button>
   </section>
 
-  <!-- STEP 2: RESULTS -->
+  <!-- STEP 4: RESULTS -->
   <section id="step-results" style="display:none;">
     <div class="card">
       <h2>Final standings</h2>
@@ -385,7 +499,7 @@
     <button class="btn-warn" id="resetBtn" style="width:100%;margin-top:10px;">Start a new tournament</button>
   </section>
 
-  <footer id="footLine">Canary Wharf · scores save on this phone automatically</footer>
+  <footer id="footLine">scores save on this phone automatically</footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -595,7 +709,7 @@ var state = {
   scoring:'points',         // 'points' = fixed total per match, 'time' = timed round, log games
   count:8, pairCount:4,
   players:[], rounds:defaultRounds(8), points:24, minutes:15,
-  schedule:[], scores:[], currentRound:0, step:0, seed:1
+  schedule:[], scores:[], currentRound:0, step:'intro', seed:1
 };
 
 // In timed rounds the two scores are just games won, so nothing is capped or derived.
@@ -610,6 +724,9 @@ function modeDefaultRounds(){
 }
 
 function save(){
+  // Only a real tournament is worth persisting -- never let a fresh, empty state
+  // stomp on a saved one that is still resumable.
+  if(!state.schedule || !state.schedule.length) return;
   try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){}
 }
 function load(){
@@ -654,30 +771,41 @@ function renderChips(){
   });
 }
 
+function formatName(){
+  if(state.mode!=='pairs') return 'Rotating partners';
+  return isTimed() ? 'Fixed pairs · on the clock' : 'Fixed pairs · points';
+}
+
 function setMode(mode){
   state.mode=mode;
-  $('modeRotate').setAttribute('aria-pressed', mode==='rotate'?'true':'false');
-  $('modePairs').setAttribute('aria-pressed', mode==='pairs'?'true':'false');
-  $('kicker').textContent = mode==='pairs'
-    ? 'Canary Wharf · Pair Scoring'
-    : 'Canary Wharf · Individual Scoring';
+  $('kicker').textContent = formatName();
   $('subLine').textContent = mode==='pairs'
     ? 'Same partner all day. Every pair plays every other pair.'
     : 'Partners rotate every round. Highest individual total wins.';
   $('countHeading').textContent = mode==='pairs' ? 'How many pairs' : "Who's playing";
   $('countHint').textContent = mode==='pairs'
-    ? 'Each pair sticks together all day and plays every other pair.'
-    : 'Pick the number that turned up. Everything below adapts — courts, rounds and who sits out.';
+    ? 'Everyone goes into the hat — the teams get drawn on the next screen.'
+    : 'Pick the number that turned up. Everything adapts — courts, rounds and who sits out.';
   renderChips();
   state.rounds=modeDefaultRounds();
   $('roundsInput').value=state.rounds;
   buildNameFields();
-  $('shuffleBtn').style.display = mode==='pairs' ? 'block' : 'none';
   updateFormatNote();
   checkReady();
 }
-$('modeRotate').addEventListener('click', function(){ setMode('rotate'); });
-$('modePairs').addEventListener('click', function(){ setMode('pairs'); });
+
+// the intro cards set format and scoring together
+[].forEach.call(document.querySelectorAll('#formatList .fmt'), function(btn){
+  btn.addEventListener('click', function(){
+    [].forEach.call(document.querySelectorAll('#formatList .fmt'), function(b){
+      b.setAttribute('aria-pressed', b===btn ? 'true' : 'false');
+    });
+    state.scoring = btn.dataset.scoring;
+    setScoring(state.scoring);
+    setMode(btn.dataset.mode);
+    goStep('setup');
+  });
+});
 
 /* ---- scoring format: fixed points, or a timed round scored in games ---- */
 var MINUTES=[5,10,15,20,25,30];
@@ -698,34 +826,10 @@ function renderMinuteChips(){
 }
 function setScoring(kind){
   state.scoring=kind;
-  $('scorePoints').setAttribute('aria-pressed', kind==='points'?'true':'false');
-  $('scoreTime').setAttribute('aria-pressed', kind==='time'?'true':'false');
   $('pointsWrap').style.display  = kind==='points'?'block':'none';
   $('minutesWrap').style.display = kind==='time'?'block':'none';
   updateFormatNote();
 }
-$('scorePoints').addEventListener('click', function(){ setScoring('points'); });
-$('scoreTime').addEventListener('click', function(){ setScoring('time'); });
-
-/* ---- shuffle: redeal the entered names across the pair slots ---- */
-$('shuffleBtn').addEventListener('click', function(){
-  var fields=[].slice.call(nameInputsEl.querySelectorAll('.nameField'));
-  var names=fields.map(function(f){ return f.value; });
-  var filled=names.filter(function(v){ return v.trim(); });
-  if(filled.length<2){ toast('Enter the names first'); return; }
-  var shuffled=names.slice(), i, j, t;
-  // Fisher-Yates, retried until the deal actually differs from what's on screen
-  for(var attempt=0; attempt<12; attempt++){
-    for(i=shuffled.length-1;i>0;i--){
-      j=Math.floor(Math.random()*(i+1));
-      t=shuffled[i]; shuffled[i]=shuffled[j]; shuffled[j]=t;
-    }
-    if(shuffled.some(function(v,k){ return v!==names[k]; })) break;
-  }
-  fields.forEach(function(f,k){ f.value=shuffled[k]; });
-  checkReady();
-  toast('Pairs shuffled');
-});
 
 function setCount(n){
   if(state.mode==='pairs') state.pairCount=n; else state.count=n;
@@ -738,39 +842,30 @@ function setCount(n){
 }
 
 var nameInputsEl=$('nameInputs');
+// One flat list of names in both modes. In fixed pairs the teams are drawn on the
+// next screen, so nothing here should look like a pre-filled pairing.
 function buildNameFields(){
   var existing=[].map.call(nameInputsEl.querySelectorAll('.nameField'), function(f){ return f.value; });
   nameInputsEl.innerHTML='';
-  var i, courts=courtCount();
+  var i, courts=courtCount(), total=lineupSize();
+
+  nameInputsEl.className='grid2';
+  for(i=0;i<total;i++){
+    var d=document.createElement('div');
+    d.className='field';
+    d.innerHTML='<label for="p'+i+'">Player '+(i+1)+'</label>'+
+      '<input type="text" class="nameField" id="p'+i+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">';
+    nameInputsEl.appendChild(d);
+  }
 
   if(state.mode==='pairs'){
-    nameInputsEl.className='';                       // pairs stack full width
-    for(i=0;i<state.pairCount;i++){
-      var pb=document.createElement('div');
-      pb.className='pair-block';
-      pb.innerHTML='<label for="p'+(i*2)+'">Pair '+(i+1)+'</label>'+
-        '<div class="pair-inputs">'+
-          '<input type="text" class="nameField" id="p'+(i*2)+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">'+
-          '<span class="amp">&amp;</span>'+
-          '<input type="text" class="nameField" id="p'+(i*2+1)+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">'+
-        '</div>';
-      nameInputsEl.appendChild(pb);
-    }
     var byes = state.pairCount%2===1;
-    $('lineupHint').textContent='Enter both names for each pair. '+courts+
+    $('lineupHint').textContent='Enter all '+total+' names — the teams get drawn next. '+courts+
       (courts===1?' court':' courts')+' running'+
       (byes?', one pair sits out each round.':', every pair plays every round.');
   } else {
-    nameInputsEl.className='grid2';
-    for(i=0;i<state.count;i++){
-      var d=document.createElement('div');
-      d.className='field';
-      d.innerHTML='<label for="p'+i+'">Player '+(i+1)+'</label>'+
-        '<input type="text" class="nameField" id="p'+i+'" autocomplete="off" autocapitalize="words" placeholder="Name" maxlength="16">';
-      nameInputsEl.appendChild(d);
-    }
-    var sit=state.count-courts*4;
-    $('lineupHint').textContent='Enter all '+state.count+' names. '+courts+
+    var sit=total-courts*4;
+    $('lineupHint').textContent='Enter all '+total+' names. '+courts+
       (courts===1?' court':' courts')+' running'+
       (sit?', '+sit+(sit===1?' player sits':' players sit')+' out each round.':', everyone plays every round.');
   }
@@ -828,13 +923,78 @@ function updateFormatNote(){
 $('roundsInput').addEventListener('input', updateFormatNote);
 $('pointsInput').addEventListener('input', updateFormatNote);
 
+/* ---- the draw: names go in a hat, teams come out ---- */
+var drawOrder=[];
+
+function shuffled(list){
+  var a=list.slice(), i, j, t;
+  for(i=a.length-1;i>0;i--){
+    j=Math.floor(Math.random()*(i+1));
+    t=a[i]; a[i]=a[j]; a[j]=t;
+  }
+  return a;
+}
+
+function renderDraw(animate){
+  var el=$('drawList');
+  el.innerHTML='';
+  for(var p=0;p<state.pairCount;p++){
+    var row=document.createElement('div');
+    row.className='draw-row'+(animate?' reveal':'');
+    if(animate) row.style.animationDelay=(p*90)+'ms';
+    row.innerHTML='<div class="draw-no">'+(p+1)+'</div>'+
+      '<div class="draw-names">'+esc(drawOrder[p*2])+'<i>&</i>'+esc(drawOrder[p*2+1])+'</div>';
+    el.appendChild(row);
+  }
+}
+
+function runDraw(){
+  var names=currentNames();
+  drawOrder=shuffled(names);
+  var el=$('drawList'), btns=[$('reshuffleBtn'),$('confirmDraw')];
+  $('drawHint').textContent='Pulling names out of the hat…';
+  btns.forEach(function(b){ b.disabled=true; });
+
+  // brief scramble, then settle on the real draw
+  renderDraw(false);
+  el.classList.add('shuffling');
+  var ticks=0;
+  var spin=setInterval(function(){
+    drawOrder=shuffled(names);
+    renderDraw(false);
+    if(++ticks>=5){
+      clearInterval(spin);
+      el.classList.remove('shuffling');
+      drawOrder=shuffled(names);
+      renderDraw(true);
+      $('drawHint').textContent = state.pairCount%2===1
+        ? 'Your teams. One pair sits out each round, rotating fairly.'
+        : 'Your teams for the day.';
+      btns.forEach(function(b){ b.disabled=false; });
+    }
+  }, 110);
+}
+
+$('reshuffleBtn').addEventListener('click', runDraw);
+$('backToSetup').addEventListener('click', function(){ goStep('setup', true); });
+$('backToIntro').addEventListener('click', function(){ goStep('intro', true); });
+
 $('startBtn').addEventListener('click', function(){
   if(!checkReady()) return;
-  var btn=this;
+  if(state.mode==='pairs'){ goStep('draw'); runDraw(); return; }
+  beginTournament(currentNames(), this);
+});
+
+$('confirmDraw').addEventListener('click', function(){
+  beginTournament(drawOrder.slice(), this);
+});
+
+// players arrive already in pair order for fixed pairs, so pairs stay consecutive
+function beginTournament(names, btn){
+  var label=btn.textContent;
   btn.disabled=true; btn.textContent='Building a fair schedule…';
-  // let the button repaint before the (brief) solver runs
   setTimeout(function(){
-    state.players=currentNames();
+    state.players=names;
     state.rounds=Math.max(1, Math.min(20, parseInt($('roundsInput').value,10)||modeDefaultRounds()));
     // timed rounds are scored in games, so no fixed total and no derived score
     state.points = isTimed() ? 0 : Math.max(0, Math.min(99, parseInt($('pointsInput').value,10)||0));
@@ -844,36 +1004,62 @@ $('startBtn').addEventListener('click', function(){
       : buildSchedule(state.count, state.rounds, state.seed);
     state.scores=state.schedule.map(function(r){ return r.courts.map(function(){ return {A:null,B:null}; }); });
     state.currentRound=0;
-    state.step=1;
     save();
-    btn.disabled=false; btn.textContent='Generate schedule';
+    btn.disabled=false; btn.textContent=label;
     enterPlay();
   }, 30);
-});
+}
 
 $('resumeBtn').addEventListener('click', function(){
   var s=load();
   if(!s) return;
   state=s;
-  if(state.step===2){ renderFullBoard(); showStep(2); }
+  setScoring(state.scoring==='time'?'time':'points');
+  if(state.step==='results'){ renderFullBoard(); goStep('results'); }
   else enterPlay();
 });
 
 /* ============================================================
-   PLAY SCREEN
+   SCREENS
    ============================================================ */
 
-function showStep(step){
-  state.step=step;
-  $('step-setup').style.display   = step===0?'block':'none';
-  $('step-play').style.display    = step===1?'block':'none';
-  $('step-results').style.display = step===2?'block':'none';
-  ['dot0','dot1','dot2'].forEach(function(id,idx){
-    var el=$(id);
-    el.classList.remove('active','done');
-    if(idx===step) el.classList.add('active');
-    else if(idx<step) el.classList.add('done');
+var SECTIONS={intro:'step-intro', setup:'step-setup', draw:'step-draw',
+              play:'step-play', results:'step-results'};
+
+function flow(){
+  return state.mode==='pairs'
+    ? ['intro','setup','draw','play','results']
+    : ['intro','setup','play','results'];
+}
+
+function renderSteps(){
+  var f=flow(), at=f.indexOf(state.step), el=$('steps');
+  el.innerHTML='';
+  f.forEach(function(name,i){
+    var d=document.createElement('i');
+    if(i===at) d.className='active';
+    else if(at>=0 && i<at) d.className='done';
+    el.appendChild(d);
   });
+}
+
+function goStep(step, back){
+  state.step=step;
+  Object.keys(SECTIONS).forEach(function(k){
+    $(SECTIONS[k]).style.display = k===step ? 'block' : 'none';
+  });
+  var sec=$(SECTIONS[step]);
+  sec.classList.remove('enter','enter-back');
+  void sec.offsetWidth;                       // restart the animation
+  sec.classList.add(back ? 'enter-back' : 'enter');
+  // nothing is chosen yet on the intro, so stay neutral there
+  if(step==='intro'){
+    $('kicker').textContent='Padel Day';
+    $('subLine').textContent='Sort the teams, keep the score, settle it properly.';
+  } else {
+    $('kicker').textContent=formatName();
+  }
+  renderSteps();
   window.scrollTo(0,0);
   save();
 }
@@ -886,8 +1072,8 @@ function enterPlay(){
   $('subLine').textContent=who+' · '+state.rounds+' rounds · '+
     courts+(courts===1?' court':' courts')+
     (isTimed() ? ' · '+state.minutes+' min each' : '');
-  $('footLine').innerHTML='Canary Wharf · scores save on this phone automatically';
-  renderRound(); renderMiniBoard(); showStep(1);
+  $('footLine').innerHTML='scores save on this phone automatically';
+  renderRound(); renderMiniBoard(); goStep('play');
 }
 
 function roundComplete(r){
@@ -1086,31 +1272,32 @@ function renderFullBoard(){
   $('resultsHint').textContent=hint;
 }
 
-$('finishBtn').addEventListener('click', function(){ renderFullBoard(); showStep(2); });
-$('backToPlay').addEventListener('click', function(){ renderRound(); renderMiniBoard(); showStep(1); });
+$('finishBtn').addEventListener('click', function(){ renderFullBoard(); goStep('results'); });
+$('backToPlay').addEventListener('click', function(){ renderRound(); renderMiniBoard(); goStep('play', true); });
 
 $('resetBtn').addEventListener('click', function(){
   if(!confirm('Start a new tournament? The current scores will be cleared.')) return;
   clearSave();
   state={ mode:state.mode, scoring:state.scoring, count:state.count, pairCount:state.pairCount,
           players:[], rounds:modeDefaultRounds(), points:state.points, minutes:state.minutes,
-          schedule:[], scores:[], currentRound:0, step:0, seed:1 };
+          schedule:[], scores:[], currentRound:0, step:'intro', seed:1 };
   [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f){ f.value=''; });
+  drawOrder=[];
   $('resumeBtn').style.display='none';
-  $('subLine').textContent = state.mode==='pairs'
-    ? 'Same partner all day. Every pair plays every other pair.'
-    : 'Partners rotate every round. Highest individual total wins.';
+  $('subLine').textContent='Sort the teams, keep the score, settle it properly.';
   $('roundsInput').value=state.rounds;
-  checkReady(); updateFormatNote(); showStep(0);
+  checkReady(); updateFormatNote(); goStep('intro', true);
 });
 
 $('copyBtn').addEventListener('click', function(){
   var rows=computeStandings(), btn=this;
-  var text = state.mode==='pairs'
-    ? 'PADEL — '+state.pairCount+' pairs, '+state.rounds+' rounds\n'
-    : 'AMERICANO — '+state.players.length+' players, '+state.rounds+' rounds\n';
+  var head = 'PADELMANIA — '+(state.mode==='pairs'
+    ? state.pairCount+' pairs'
+    : state.players.length+' players')+', '+state.rounds+' rounds';
+  if(isTimed()) head += ', '+state.minutes+' min each';
+  var text = head+'\n';
   rows.forEach(function(s,i){
-    text+=(i+1)+'. '+s.name+' — '+s.total+' pts ('+s.wins+'W, '+s.played+' played)\n';
+    text+=(i+1)+'. '+s.name+' — '+s.total+' '+unitLabel(true)+' ('+s.wins+'W, '+s.played+' played)\n';
   });
   var done=function(){
     btn.textContent='Copied ✓';
@@ -1133,28 +1320,50 @@ function fallbackCopy(text, cb){
    BOOT
    ============================================================ */
 
-setMode('rotate');
+// Read the save FIRST: everything below calls goStep(), which persists state,
+// and would otherwise overwrite the stored tournament before it is read back.
+var saved=load();
+
 renderMinuteChips();
 setScoring('points');
+setMode('rotate');
+goStep('intro');
 
-var saved=load();
 if(saved){
-  state.mode = saved.mode==='pairs' ? 'pairs' : 'rotate';   // saves predating this mode are Americano
+  state.mode = saved.mode==='pairs' ? 'pairs' : 'rotate';   // saves predating fixed pairs are Americano
   state.count = saved.count || 8;
   state.pairCount = saved.pairCount || 4;
+  state.minutes = saved.minutes || 15;
+  renderMinuteChips();
+  setScoring(saved.scoring==='time' ? 'time' : 'points');
   setMode(state.mode);
   [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f,i){ f.value=saved.players[i]||''; });
   $('roundsInput').value=saved.rounds;
   $('pointsInput').value=saved.points || 24;
-  state.minutes=saved.minutes || 15;
-  renderMinuteChips();
-  setScoring(saved.scoring==='time' ? 'time' : 'points');
   updateFormatNote(); checkReady();
+  goStep('intro');
   var btn=$('resumeBtn');
   btn.style.display='block';
   btn.textContent='Resume saved tournament ('+
     (state.mode==='pairs' ? saved.pairCount+' pairs' : saved.players.length+' players')+')';
 }
+
+/* ---- splash: long enough to read the line, gone before it annoys ---- */
+(function(){
+  var boot=$('boot');
+  if(!boot) return;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hold = reduced ? 300 : 1500;
+  var dismissed=false;
+  function dismiss(){
+    if(dismissed) return;
+    dismissed=true;
+    boot.classList.add('gone');
+    setTimeout(function(){ boot.style.display='none'; }, reduced ? 0 : 460);
+  }
+  setTimeout(dismiss, hold);
+  boot.addEventListener('click', dismiss);      // impatient thumbs
+})();
 
 window.addEventListener('beforeunload', save);
 

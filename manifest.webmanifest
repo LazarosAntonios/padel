@@ -1,7 +1,7 @@
 {
-  "name": "Americano — Padel Day",
-  "short_name": "Americano",
-  "description": "Americano padel tournament scoring: fair rotations for 4 to 12 players, live standings, works offline.",
+  "name": "PadelMania",
+  "short_name": "PadelMania",
+  "description": "Padel tournament scoring: rotating Americano or fixed pairs, points or timed rounds, live standings, works offline.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -1,7 +1,7 @@
-# Americano — Padel Day
+# PadelMania
 
-A one-page Americano padel tournament scorer. Pick how many turned up, enter the names, and it
-builds a rotation where partners change every round and individual points decide the winner.
+A one-page padel tournament scorer. Pick a format, enter the names, and it builds the fixtures,
+keeps the score and runs the table.
 
 **Play it: https://lazarosantonios.github.io/padel/**
 
@@ -25,8 +25,8 @@ everyone gets the same number. Standings are by pair.
 
 Set more rounds than a full round-robin and the fixtures simply cycle round again.
 
-Enter the names in any order and hit **Shuffle the pairs** to have them dealt out at random.
-Shuffle again until you like the look of it.
+You enter a plain list of names — no pre-filled teams. The pairs are drawn at random on their own
+screen, and **Draw again** redraws until you like the look of it.
 
 ## Two ways to score
 
@@ -37,8 +37,8 @@ other fills itself in, because the two must add up.
 log the games each side won. Nothing is capped and nothing is derived, so 6–4 stays 6–4. Totals
 decide the table, and standings are counted in games rather than points.
 
-> Don't fake fixed pairs by typing pair names into 4-player mode — it would put *two* pairs on
-> the same side of the net rather than pitting them against each other.
+> Don't fake fixed pairs by typing pair names into 4-player rotating mode — it would put *two*
+> pairs on the same side of the net rather than pitting them against each other.
 
 ## What it does
 
@@ -71,9 +71,9 @@ The 4 and 8 tables are optimal on both axes at once — every pair partners exac
 opposes exactly twice. (The textbook circle-method rotation gets the partners right but leaves
 some pairs never facing each other at all, which is what this replaces.)
 
-For the other counts a solver runs in the browser when you press **Generate schedule**,
-minimising partner repeats, opponent repeats and sit-out imbalance together. It takes a
-fraction of a second and is deterministic per tournament.
+For the other counts a solver runs in the browser when you press **Continue**, minimising
+partner repeats, opponent repeats and sit-out imbalance together. It takes a fraction of a
+second and is deterministic per tournament.
 
 Some counts can't reach a full rotation in a sensible number of rounds — 11 players need 14
 rounds for everyone to partner everyone. The setup screen tells you where you stand instead of
