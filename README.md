@@ -25,6 +25,18 @@ everyone gets the same number. Standings are by pair.
 
 Set more rounds than a full round-robin and the fixtures simply cycle round again.
 
+Enter the names in any order and hit **Shuffle the pairs** to have them dealt out at random.
+Shuffle again until you like the look of it.
+
+## Two ways to score
+
+**Points** — each match is played to a fixed total (24 by default). Type one team's score and the
+other fills itself in, because the two must add up.
+
+**On the clock** — each round runs for a set number of minutes (5, 10, 15, 20, 25 or 30) and you
+log the games each side won. Nothing is capped and nothing is derived, so 6–4 stays 6–4. Totals
+decide the table, and standings are counted in games rather than points.
+
 > Don't fake fixed pairs by typing pair names into 4-player mode — it would put *two* pairs on
 > the same side of the net rather than pitting them against each other.
 
@@ -34,9 +46,9 @@ Set more rounds than a full round-robin and the fixtures simply cycle round agai
 - **Fair rotations.** Partners are spread as evenly as the maths allows (see below).
 - **Even sit-outs.** When the count doesn't divide by four, nobody sits out twice before
   everyone has sat out once.
-- **Fixed-total scoring.** Set the points per match (24 by default); type one team's score and
-  the other fills itself in, so the two always add up.
-- **Live standings** by total points, with points difference and match wins as tie-breaks.
+- **Points or a clock.** Play to a fixed total, or run timed rounds and log the games won.
+- **Live standings** by total, with difference and match wins as tie-breaks.
+- **Fits round the notch.** Insets itself clear of the Dynamic Island and the home indicator.
 - **Saves automatically** on the scorekeeper's phone — a refresh, a locked screen or a closed
   tab won't lose the day.
 - **Works offline** once opened. Fonts are embedded in the page; nothing is fetched at runtime.
