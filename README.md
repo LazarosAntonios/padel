@@ -65,6 +65,12 @@ measure, exactly as an Americano should be.
   everyone has sat out once.
 - **Points or a clock.** Play to a fixed total, or run timed rounds and log the games won.
 - **Live standings**, ranked on the measure that actually fits the format (see above).
+- **Fix a name mid-tournament** without touching the schedule or the scores.
+- **Share results** straight to the group chat from the phone's share sheet, with a points-by-round
+  table on the results screen. Players level on every measure share a rank (=2) and a dead heat
+  at the top is called as one.
+- **No pop-up dialogs.** Going back from the matches and starting again both take a second tap,
+  which works inside WhatsApp and other in-app browsers that block confirm boxes.
 - **Back out at any point** — every screen has a back control, and the phone's own back
   gesture walks the same path.
 - **Fits round the notch.** Insets itself clear of the Dynamic Island and the home indicator.

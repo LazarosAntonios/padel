@@ -411,6 +411,20 @@
     .grid2{grid-template-columns:1fr;}
     .two-up{grid-template-columns:1fr;}
   }
+  /* ---- points-by-round table ---- */
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table.sc{border-collapse:collapse;width:100%;font-size:13px;}
+  .sc th,.sc td{padding:9px 7px;text-align:center;white-space:nowrap;border-bottom:1px solid rgba(245,243,236,.08);}
+  .sc th{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;letter-spacing:.08em;color:var(--muted);font-weight:500;text-transform:uppercase;}
+  .sc td{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+  .sc td:first-child,.sc th:first-child{
+    text-align:left;position:sticky;left:0;background:var(--panel);
+    font-family:'Inter',system-ui,sans-serif;font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;
+  }
+  .sc td.tot{color:var(--accent);font-weight:700;}
+  .sc td.dim{color:var(--faint);}
+  .rank{width:30px;flex:0 0 30px;}
+
   /* ---- one rule for hiding: sections and cards toggle the hidden attribute ---- */
   [hidden]{display:none !important;}
   .stage{display:block;}
@@ -675,6 +689,17 @@
     </div>
 
     <button class="btn-ghost" id="finishBtn" style="width:100%;margin-top:4px;">View final results</button>
+    <button class="btn-back" id="editNamesBtn" type="button" style="width:100%;justify-content:center;margin-top:6px;">Fix a name</button>
+    <div class="card" id="namesEdit" hidden style="margin-top:8px;">
+      <h2>Fix a name</h2>
+      <p class="hint">Change spellings without touching the schedule or the scores.</p>
+      <div class="grid2" id="namesEditList"></div>
+      <div class="note warn" id="namesEditMsg" hidden></div>
+      <div class="row-btns" style="margin-top:14px;">
+        <button class="btn-ghost" id="namesCancel" type="button">Cancel</button>
+        <button class="btn-primary" id="namesSave" type="button">Save names</button>
+      </div>
+    </div>
     </div>
    </div>
   </section>
@@ -686,9 +711,15 @@
       <p class="hint" id="resultsHint"></p>
       <div id="fullBoard"></div>
     </div>
+    <button class="btn-primary" id="shareBtn" type="button" style="width:100%;margin-bottom:10px;">Share results</button>
     <div class="row-btns">
       <button class="btn-ghost" id="backToPlay">Back to matches</button>
-      <button class="btn-primary" id="copyBtn">Copy results</button>
+      <button class="btn-ghost" id="copyBtn">Copy results</button>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2>Points by round</h2>
+      <p class="hint" id="scoreTableHint">Each cell is the score your team posted that round. A dash means you sat out or it is not scored yet.</p>
+      <div class="table-scroll"><table class="sc" id="scoreTable"></table></div>
     </div>
     <button class="btn-warn" id="resetBtn" style="width:100%;margin-top:10px;">Start a new tournament</button>
   </section>
@@ -1302,25 +1333,36 @@ function anyScores(){
 }
 // One step back through whichever flow we're in. Leaving the play screen means the
 // schedule gets rebuilt, so any scores already entered would be lost -- ask first.
-function goBackOne(){
+// confirm() is blocked in some in-app browsers (WhatsApp, Instagram), so the guard is a
+// second tap (or a second back gesture) within four seconds.
+var backArmed=null;
+function disarmBack(){ if(backArmed){ clearTimeout(backArmed); backArmed=null; } $('playBack').textContent='\u2039 Back to setup'; }
+function goBackOne(fromGesture){
   var p=prevStep();
   if(!p) return false;
-  if(state.step==='play' && anyScores() &&
-     !confirm('Go back to the setup? The schedule will be rebuilt and the scores so far will be lost.')){
-    return false;
+  if(state.step==='play' && anyScores()){
+    if(!backArmed){
+      backArmed=setTimeout(disarmBack, 4000);
+      $('playBack').textContent='Tap again to go back. Scores so far will be lost';
+      toast(fromGesture ? 'Go back again to leave. Scores so far will be lost.' : 'Tap again to go back. Scores so far will be lost.');
+      return 'blocked';
+    }
+    disarmBack();
   }
   if(state.step==='play') pauseClock(state.currentRound);
   if(p==='draw'){ goStep('draw', true); runDraw(); }
   else goStep(p, true);
   return true;
 }
-$('playBack').addEventListener('click', goBackOne);
+$('playBack').addEventListener('click', function(){ goBackOne(false); });
 
 // Let the phone's own back gesture/button walk the same path.
 var navLock=false;
 window.addEventListener('popstate', function(){
   navLock=true;
-  if(!goBackOne()) history.back();     // nothing left of ours; let the browser leave
+  var res=goBackOne(true);
+  if(res==='blocked'){ try{ history.pushState({padel:state.step}, ''); }catch(e){} }   // stay put
+  else if(!res) history.back();     // nothing left of ours; let the browser leave
   navLock=false;
 });
 
@@ -1630,13 +1672,13 @@ function computeStandings(){
     rows=pairsFor(state.pairCount).map(function(pr){
       var i=pr[0];
       return {
-        name: state.players[pr[0]]+' & '+state.players[pr[1]],
+        name: state.players[pr[0]]+' & '+state.players[pr[1]], idx:i,
         total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i]
       };
     });
   } else {
     rows=state.players.map(function(name,i){
-      return { name:name, total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i] };
+      return { name:name, idx:i, total:totals[i], played:played[i], wins:wins[i], diff:totals[i]-against[i] };
     });
   }
   // On the clock, matches finish on wildly different scorelines -- a scrappy 12-8 would
@@ -1650,6 +1692,17 @@ function computeStandings(){
     : function(x,y){
         return y.total-x.total || y.diff-x.diff || y.wins-x.wins || x.name.localeCompare(y.name);
       });
+  // shared ranks: level on every ranking measure means level on the table, shown as =2
+  var keyOf = winsRank()
+    ? function(x){ return x.wins+'|'+x.diff+'|'+x.total; }
+    : function(x){ return x.total+'|'+x.diff+'|'+x.wins; };
+  var prevKey=null, rank=0;
+  rows.forEach(function(row,i){
+    var k=keyOf(row);
+    if(k!==prevKey){ rank=i+1; prevKey=k; row.tied=false; }
+    else { row.tied=true; rows[i-1].tied=true; }
+    row.rank=rank;
+  });
   return rows;
 }
 
@@ -1663,7 +1716,7 @@ function renderMiniBoard(){
       ? s.total+' '+unitLabel(true)+' · '+s.played+' played'
       : s.played+(s.played===1?' match':' matches')+' played'+(isTimed()?' · '+s.wins+'W':'');
     return '<div class="board-row">'+
-      '<div class="rank'+(i===0&&s.played>0?' gold':'')+'">'+(i+1)+'</div>'+
+      '<div class="rank'+(s.rank===1&&s.played>0?' gold':'')+'">'+(s.tied?'=':'')+s.rank+'</div>'+
       '<div class="board-name">'+esc(s.name)+'<small>'+sub+'</small></div>'+
       '<div class="board-pts">'+lead+'<small>'+unit+'</small></div>'+
     '</div>';
@@ -1674,8 +1727,8 @@ function renderFullBoard(){
   var rows=computeStandings();
   $('fullBoard').innerHTML=rows.map(function(s,i){
     return '<div class="board-row">'+
-      '<div class="rank'+(i===0?' gold':'')+'">'+(i+1)+'</div>'+
-      '<div class="board-name">'+(i===0?'<span class="crown">♛</span>':'')+esc(s.name)+
+      '<div class="rank'+(s.rank===1?' gold':'')+'">'+(s.tied?'=':'')+s.rank+'</div>'+
+      '<div class="board-name">'+(s.rank===1&&s.played>0?'<span class="crown">♛</span>':'')+esc(s.name)+
         '<small>'+(winsRank()
             ? s.total+' '+unitLabel(true)+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff'
             : s.wins+(s.wins===1?' win':' wins')+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff')+'</small></div>'+
@@ -1693,18 +1746,87 @@ function renderFullBoard(){
     var lead = winsRank()
       ? rows[0].wins+(rows[0].wins===1?' win':' wins')
       : rows[0].total+' '+unitLabel(true);
-    hint = done<state.rounds
-      ? rows[0].name+' leads on '+lead+', with '+(state.rounds-done)+' of '+state.rounds+' rounds still to score.'
-      : rows[0].name+' takes it on '+lead+'.';
+    var top=rows.filter(function(r){ return r.rank===1; }).map(function(r){ return r.name; });
+    var who=top.length>1 ? top.slice(0,-1).join(', ')+' and '+top[top.length-1] : top[0];
+    if(top.length>1){
+      hint = done<state.rounds
+        ? who+' share the lead on '+lead+', with '+(state.rounds-done)+' of '+state.rounds+' rounds still to score.'
+        : 'Dead heat: '+who+' finish level on '+lead+', wins and difference. Settle it with a golden point.';
+    } else {
+      hint = done<state.rounds
+        ? who+' leads on '+lead+', with '+(state.rounds-done)+' of '+state.rounds+' rounds still to score.'
+        : who+' takes it on '+lead+'.';
+    }
   }
   $('resultsHint').textContent=hint;
+  renderScoreTable(rows);
 }
 
-$('finishBtn').addEventListener('click', function(){ pauseClock(state.currentRound); renderFullBoard(); goStep('results'); });
+// One row per player (per pair in fixed pairs), in table order: the score their team posted each round.
+function renderScoreTable(rows){
+  var R=state.rounds, r, head='<thead><tr><th>'+(state.mode==='pairs'?'Pair':'Player')+'</th>';
+  for(r=0;r<R;r++) head+='<th>R'+(r+1)+'</th>';
+  head+='<th>Total</th></tr></thead>';
+  var body=rows.map(function(row){
+    var cells='';
+    for(r=0;r<R;r++){
+      var v=null, round=state.schedule[r], sc=state.scores[r];
+      if(round && sc) round.courts.forEach(function(m,ci){
+        if(!sc[ci]) return;
+        if(m[0].indexOf(row.idx)>=0) v=sc[ci].A;
+        else if(m[1].indexOf(row.idx)>=0) v=sc[ci].B;
+      });
+      cells+= v===null||v===undefined ? '<td class="dim">\u2013</td>' : '<td>'+v+'</td>';
+    }
+    return '<tr><td>'+esc(row.name)+'</td>'+cells+'<td class="tot">'+row.total+'</td></tr>';
+  }).join('');
+  $('scoreTable').innerHTML=head+'<tbody>'+body+'</tbody>';
+  $('scoreTableHint').textContent = winsRank()
+    ? 'Each cell is the games your pair won that round. The table above ranks on matches won.'
+    : 'Each cell is the score your team posted that round. A dash means you sat out or it is not scored yet.';
+}
+
+function openNamesEdit(){
+  var el=$('namesEditList'); el.innerHTML='';
+  state.players.forEach(function(n,i){
+    var d=document.createElement('div'); d.className='field';
+    d.innerHTML='<label for="en'+i+'">Player '+(i+1)+'</label>'+
+      '<input type="text" id="en'+i+'" class="editName" maxlength="16" autocomplete="off" autocapitalize="words">';
+    el.appendChild(d); d.querySelector('input').value=n;
+  });
+  $('namesEditMsg').hidden=true; $('namesEdit').hidden=false; $('editNamesBtn').hidden=true;
+}
+function closeNamesEdit(){ $('namesEdit').hidden=true; $('editNamesBtn').hidden=false; }
+$('editNamesBtn').addEventListener('click', openNamesEdit);
+$('namesCancel').addEventListener('click', closeNamesEdit);
+$('namesSave').addEventListener('click', function(){
+  var names=[].map.call(document.querySelectorAll('#namesEditList .editName'), function(f){ return f.value.trim(); });
+  var lower=names.map(function(v){ return v.toLowerCase(); });
+  var msg=$('namesEditMsg');
+  if(names.some(function(v){ return !v; })){ msg.textContent='Every player needs a name.'; msg.hidden=false; return; }
+  if(lower.some(function(v,i){ return lower.indexOf(v)!==i; })){
+    msg.textContent='Two players share a name. Add an initial so the table stays readable.'; msg.hidden=false; return;
+  }
+  state.players=names;
+  // Americano names map straight onto the setup fields; fixed pairs come out of the draw in a different order
+  if(state.mode!=='pairs'){
+    [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f,i){ if(names[i]!==undefined) f.value=names[i]; });
+  }
+  save(); renderRound(); renderMiniBoard(); closeNamesEdit(); toast('Names updated');
+});
+
+$('finishBtn').addEventListener('click', function(){ closeNamesEdit(); pauseClock(state.currentRound); renderFullBoard(); goStep('results'); });
 $('backToPlay').addEventListener('click', function(){ renderRound(); renderMiniBoard(); goStep('play', true); });
 
+var resetArmed=null;
 $('resetBtn').addEventListener('click', function(){
-  if(!confirm('Start a new tournament? The current scores will be cleared.')) return;
+  var btn=this;
+  if(!resetArmed){
+    btn.textContent='Tap again to clear all scores';
+    resetArmed=setTimeout(function(){ btn.textContent='Start a new tournament'; resetArmed=null; }, 4000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed=null; btn.textContent='Start a new tournament';
   clearSave();
   state={ mode:state.mode, scoring:state.scoring, count:state.count, pairCount:state.pairCount,
           players:[], rounds:modeDefaultRounds(), points:state.points, minutes:state.minutes,
@@ -1719,23 +1841,43 @@ $('resetBtn').addEventListener('click', function(){
   checkReady(); updateFormatNote(); goStep('intro', true);
 });
 
-$('copyBtn').addEventListener('click', function(){
-  var rows=computeStandings(), btn=this;
-  var head = 'PADELMANIA — '+(state.mode==='pairs'
+function resultsText(){
+  var rows=computeStandings();
+  var head = 'PADELMANIA: '+formatName()+', '+(state.mode==='pairs'
     ? state.pairCount+' pairs'
     : state.players.length+' players')+', '+state.rounds+' rounds';
   if(isTimed()) head += ', '+state.minutes+' min each';
   var text = head+'\n';
-  rows.forEach(function(s,i){
-    text+=(i+1)+'. '+s.name+' — '+s.total+' '+unitLabel(true)+' ('+s.wins+'W, '+s.played+' played)\n';
+  rows.forEach(function(s){
+    var lead = winsRank()
+      ? s.wins+(s.wins===1?' win':' wins')+' ('+s.total+' games, '+s.played+' played)'
+      : s.total+' '+unitLabel(true)+' ('+s.wins+'W, '+s.played+' played)';
+    text+=(s.tied?'=':'')+s.rank+'. '+s.name+': '+lead+'\n';
   });
-  var done=function(){
-    btn.textContent='Copied ✓';
-    setTimeout(function(){ btn.textContent='Copy results'; }, 1400);
-  };
+  return text;
+}
+function copyText(text, done){
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
   } else fallbackCopy(text, done);
+}
+$('copyBtn').addEventListener('click', function(){
+  var btn=this;
+  copyText(resultsText(), function(){
+    btn.textContent='Copied \u2713';
+    setTimeout(function(){ btn.textContent='Copy results'; }, 1400);
+  });
+});
+// the phone's own share sheet (WhatsApp, Messages...), with a copy fallback where there is none
+$('shareBtn').addEventListener('click', function(){
+  var text=resultsText();
+  var copied=function(){ toast('Results copied. Paste them in the group chat.'); };
+  if(navigator.share){
+    navigator.share({title:'PadelMania results', text:text}).catch(function(e){
+      if(e && e.name==='AbortError') return;      // closed the sheet on purpose
+      copyText(text, copied);
+    });
+  } else copyText(text, copied);
 });
 function fallbackCopy(text, cb){
   var ta=document.createElement('textarea');
