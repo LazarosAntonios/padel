@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0F3D2E">
-<meta name="description" content="PadelMania — padel tournament scoring. Rotating Americano or fixed pairs, points or timed rounds, live standings, works offline.">
+<meta name="description" content="PadelMania: padel tournament scoring. Rotating Americano or fixed pairs, points or timed rounds with a game clock, live standings, works offline.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PadelMania">
@@ -411,6 +411,110 @@
     .grid2{grid-template-columns:1fr;}
     .two-up{grid-template-columns:1fr;}
   }
+  /* ---- one rule for hiding: sections and cards toggle the hidden attribute ---- */
+  [hidden]{display:none !important;}
+  .stage{display:block;}
+  .pane{min-width:0;}
+
+  /* ---- round clock + point steppers (timed formats) ---- */
+  .clock{padding:16px 20px 18px;}
+  .clock-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:2px;}
+  .tag{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;}
+  .chip-sm{background:transparent;border:1px solid rgba(245,243,236,.3);border-radius:999px;color:var(--line);font-size:12px;font-weight:600;padding:6px 12px;}
+  .clock-time{
+    font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:700;font-size:clamp(56px,17vw,92px);line-height:1.05;
+    text-align:center;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin:4px 0 6px;
+  }
+  .clock-time.last{color:var(--warn);}
+  .clock.done{border-color:var(--warn);}
+  .clock-bar{height:4px;border-radius:2px;background:rgba(245,243,236,.14);overflow:hidden;margin-bottom:8px;}
+  .clock-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear;}
+  .clock.done .clock-bar i{background:var(--warn);}
+  .clock-status{text-align:center;font-size:13px;color:var(--muted);margin-bottom:12px;min-height:1.3em;}
+  .clock.done .clock-status{color:var(--warn);font-weight:600;}
+  .stepper{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  .step-btn{
+    width:46px;height:46px;border-radius:12px;background:var(--panel);color:var(--line);
+    border:1px solid rgba(245,243,236,.22);font-size:26px;line-height:1;padding:0;
+    display:grid;place-items:center;touch-action:manipulation;
+  }
+  .step-btn.plus{background:var(--accent);color:#0A2A20;border-color:transparent;}
+  .stepper .score-input{flex:0 0 58px;width:58px;height:46px;padding:0 4px;}
+  button{touch-action:manipulation;}
+
+  /* ---- narrow cover screens ---- */
+  @media (max-width:370px){
+    .wrap{padding-left:14px;padding-right:14px;}
+    .card{padding:16px 14px;}
+    .grid2{gap:8px;}
+    .team{gap:8px;}
+    .stepper{gap:6px;}
+    .step-btn{width:42px;height:42px;}
+    .stepper .score-input{flex:0 0 52px;width:52px;height:42px;}
+    .clock-time{font-size:clamp(52px,19vw,80px);}
+  }
+
+  /* ---- unfolded / tablet: two panes side by side ---- */
+  @media (min-width:640px){
+    .wrap{max-width:1060px;}
+    #step-intro,#step-draw,#step-results{max-width:640px;margin-left:auto;margin-right:auto;}
+    .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start;}
+    .pane-b{position:sticky;top:12px;}
+  }
+
+  /* ---- short landscape (phone on its side) ---- */
+  @media (max-height:520px) and (orientation:landscape){
+    .wrap{padding-top:12px;}
+    header{margin-bottom:10px;}
+    h1{font-size:40px;}
+    .sub{display:none;}
+    .steps{margin:10px 0;}
+    .clock-time{font-size:clamp(44px,12vh,64px);}
+  }
+
+  /* ---- hinged dual-screen / foldable held like a book (Chrome and Edge) ---- */
+  @media (horizontal-viewport-segments:2){
+    body{padding-left:0;padding-right:0;padding-top:var(--safe-top);}
+    .wrap{
+      max-width:none;padding-left:0;padding-right:0;display:grid;
+      grid-template-columns:
+        env(viewport-segment-width 0 0)
+        calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0))
+        env(viewport-segment-width 1 0);
+      grid-template-rows:auto auto;
+      align-content:start;
+    }
+    .wrap > header,.wrap > .steps,.wrap > footer,.wrap > section > :not(.stage){
+      grid-column:1;margin-left:18px;margin-right:18px;
+    }
+    #step-intro,#step-draw,#step-results{max-width:none;margin:0;}
+    .wrap > section{display:contents;}
+    .stage{display:contents;}
+    .pane-a{grid-column:1;padding:0 18px;min-width:0;}
+    .pane-b{grid-column:3;grid-row:1 / span 6;position:sticky;top:0;align-self:start;padding:28px 18px 0;min-width:0;}
+  }
+
+  /* ---- hinge across the middle (tabletop / laptop posture): play screens only ---- */
+  @media (vertical-viewport-segments:2){
+    html:has(.wrap > section:not([hidden]) .stage),
+    html:has(.wrap > section:not([hidden]) .stage) body{height:100%;overflow:hidden;padding:0;}
+    .wrap:has(> section:not([hidden]) .stage){
+      max-width:none;padding:0;height:100dvh;display:grid;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:
+        env(viewport-segment-height 0 0)
+        calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))
+        env(viewport-segment-height 0 1);
+    }
+    .wrap:has(> section:not([hidden]) .stage) > header,
+    .wrap:has(> section:not([hidden]) .stage) > .steps,
+    .wrap:has(> section:not([hidden]) .stage) > footer{display:none;}
+    .wrap:has(> section:not([hidden]) .stage) > section{display:contents;}
+    .wrap:has(> section:not([hidden]) .stage) .stage{display:contents;}
+    .wrap:has(> section:not([hidden]) .stage) .pane-a{grid-row:1;overflow:auto;padding:14px 18px;}
+    .wrap:has(> section:not([hidden]) .stage) .pane-b{grid-row:3;overflow:auto;padding:14px 18px;position:static;}
+  }
+
   @media (prefers-reduced-motion:reduce){
     *{transition:none!important;animation:none!important;}
   }
@@ -457,6 +561,10 @@
           <span class="fmt-ico" aria-hidden="true">⇄</span>
           <span class="fmt-txt"><b>Rotating partners</b><small>Americano. New partner every round, highest individual total wins.</small></span>
         </button>
+        <button type="button" class="fmt" data-mode="rotate" data-scoring="time">
+          <span class="fmt-ico" aria-hidden="true">◷</span>
+          <span class="fmt-txt"><b>Rotating partners · on the clock</b><small>Americano with a game clock. Every point your team scores goes on your own total, highest total wins. No playoffs.</small></span>
+        </button>
         <button type="button" class="fmt" data-mode="pairs" data-scoring="points">
           <span class="fmt-ico" aria-hidden="true">◎</span>
           <span class="fmt-txt"><b>Fixed pairs · points</b><small>Same partner all day. Each match played to a set points total.</small></span>
@@ -471,7 +579,9 @@
   </section>
 
   <!-- STEP 1: DETAILS -->
-  <section id="step-setup" style="display:none;">
+  <section id="step-setup" hidden>
+   <div class="stage">
+    <div class="pane pane-a">
     <div class="card">
       <h2 id="countHeading">Who's playing</h2>
       <p class="hint" id="countHint">Pick the number that turned up.</p>
@@ -484,7 +594,9 @@
       <div class="grid2" id="nameInputs"></div>
       <div class="note warn" id="dupeNote" style="display:none;">Two players share a name — give them something distinct so the scoreboard makes sense.</div>
     </div>
+    </div>
 
+    <div class="pane pane-b">
     <div class="card">
       <h2>Format</h2>
       <div id="pointsWrap" class="field">
@@ -509,10 +621,12 @@
       <button class="btn-ghost" id="backToIntro">Back</button>
       <button class="btn-primary" id="startBtn" disabled>Continue</button>
     </div>
+    </div>
+   </div>
   </section>
 
   <!-- STEP 2: THE DRAW (fixed pairs only) -->
-  <section id="step-draw" style="display:none;">
+  <section id="step-draw" hidden>
     <div class="card">
       <h2 id="drawHeading">The draw</h2>
       <p class="hint" id="drawHint">Pairing everyone up…</p>
@@ -526,7 +640,9 @@
   </section>
 
   <!-- STEP 3: PLAY -->
-  <section id="step-play" style="display:none;">
+  <section id="step-play" hidden>
+   <div class="stage">
+    <div class="pane pane-a">
     <button type="button" class="btn-back" id="playBack">‹ Back to setup</button>
     <div class="round-nav">
       <button class="nav-btn" id="prevRound" aria-label="Previous round">‹</button>
@@ -535,18 +651,36 @@
     </div>
     <div class="rail" id="rail"></div>
 
-    <div id="courts"></div>
+    <div class="card clock" id="clockCard" hidden>
+      <div class="clock-top">
+        <span class="tag">Round clock</span>
+        <button class="chip-sm" id="soundBtn" type="button">Sound on</button>
+      </div>
+      <div class="clock-time" id="clockTime" role="timer" aria-live="off">15:00</div>
+      <div class="clock-bar"><i id="clockBar"></i></div>
+      <div class="clock-status" id="clockStatus" aria-live="polite"></div>
+      <div class="row-btns" style="margin-top:0;">
+        <button class="btn-primary" id="clockToggle" type="button">Start round</button>
+        <button class="btn-ghost" id="clockReset" type="button" style="flex:0 0 auto;">Reset</button>
+      </div>
+    </div>
 
+    <div id="courts"></div>
+    </div>
+
+    <div class="pane pane-b">
     <div class="card" style="margin-top:4px;">
       <h2>Standings so far</h2>
       <div id="miniBoard"></div>
     </div>
 
     <button class="btn-ghost" id="finishBtn" style="width:100%;margin-top:4px;">View final results</button>
+    </div>
+   </div>
   </section>
 
   <!-- STEP 4: RESULTS -->
-  <section id="step-results" style="display:none;">
+  <section id="step-results" hidden>
     <div class="card">
       <h2>Final standings</h2>
       <p class="hint" id="resultsHint"></p>
@@ -769,12 +903,17 @@ var state = {
   scoring:'points',         // 'points' = fixed total per match, 'time' = timed round, log games
   count:8, pairCount:4,
   players:[], rounds:defaultRounds(8), points:24, minutes:15,
-  schedule:[], scores:[], currentRound:0, step:'intro', seed:1
+  schedule:[], scores:[], currentRound:0, step:'intro', seed:1,
+  clocks:{}, sound:true
 };
 
 // In timed rounds the two scores are just games won, so nothing is capped or derived.
 function isTimed(){ return state.scoring==='time'; }
-function unitLabel(plural){ return isTimed() ? (plural?'games':'game') : 'pts'; }
+// Fixed pairs on the clock are ranked on matches won (scores are games won, and sides of
+// different standard finish on very different scorelines). Rotating partners on the clock
+// is an Americano: every point goes on your own total and the highest total wins.
+function winsRank(){ return isTimed() && state.mode==='pairs'; }
+function unitLabel(plural){ return winsRank() ? (plural?'games':'game') : 'pts'; }
 
 // how many people are in the line-up, whichever mode we're in
 function lineupSize(){ return state.mode==='pairs' ? state.pairCount*2 : state.count; }
@@ -832,7 +971,7 @@ function renderChips(){
 }
 
 function formatName(){
-  if(state.mode!=='pairs') return 'Rotating partners';
+  if(state.mode!=='pairs') return isTimed() ? 'Rotating partners · on the clock' : 'Rotating partners';
   return isTimed() ? 'Fixed pairs · on the clock' : 'Fixed pairs · points';
 }
 
@@ -1007,9 +1146,12 @@ function updateFormatNote(){
     }
   }
 
-  if(isTimed()){
+  if(winsRank()){
     bits.push('Each round runs <b>'+state.minutes+' minutes</b>. Log the games each side won — '+
       'nothing is capped, so 6–4 stays 6–4. <b>Matches won</b> decide the table, games break ties.');
+  } else if(isTimed()){
+    bits.push('Each round runs <b>'+state.minutes+' minutes</b> on a game clock. Tally the points your team wins; '+
+      'every point goes on <b>your own total</b>, and the <b>highest total wins</b>. No playoffs.');
   } else if(pts>0){
     bits.push('Each match is played to <b>'+pts+' points</b>; type one team’s score and the other fills itself in.');
   } else {
@@ -1102,6 +1244,7 @@ function beginTournament(names, btn){
       : buildSchedule(state.count, state.rounds, state.seed);
     state.scores=state.schedule.map(function(r){ return r.courts.map(function(){ return {A:null,B:null}; }); });
     state.currentRound=0;
+    state.clocks={}; releaseWake();
     save();
     btn.disabled=false; btn.textContent=label;
     enterPlay();
@@ -1112,6 +1255,13 @@ $('resumeBtn').addEventListener('click', function(){
   var s=load();
   if(!s) return;
   state=s;
+  if(!state.clocks) state.clocks={};
+  if(state.sound===undefined) state.sound=true;
+  Object.keys(state.clocks).forEach(function(k){
+    var c=state.clocks[k];
+    // a clock that ran out while the page was closed is finished, without replaying the alarm
+    if(c.end && c.end<=Date.now()){ c.rem=0; c.end=null; c.done=true; }
+  });
   setScoring(state.scoring==='time'?'time':'points');
   if(state.step==='results'){ renderFullBoard(); goStep('results'); }
   else enterPlay();
@@ -1159,6 +1309,7 @@ function goBackOne(){
      !confirm('Go back to the setup? The schedule will be rebuilt and the scores so far will be lost.')){
     return false;
   }
+  if(state.step==='play') pauseClock(state.currentRound);
   if(p==='draw'){ goStep('draw', true); runDraw(); }
   else goStep(p, true);
   return true;
@@ -1177,7 +1328,7 @@ function goStep(step, back){
   state.step=step;
   if(!navLock){ try{ history.pushState({padel:step}, ''); }catch(e){} }
   Object.keys(SECTIONS).forEach(function(k){
-    $(SECTIONS[k]).style.display = k===step ? 'block' : 'none';
+    $(SECTIONS[k]).hidden = k!==step;
   });
   var sec=$(SECTIONS[step]);
   sec.classList.remove('enter','enter-back');
@@ -1223,13 +1374,24 @@ function renderRail(){
       b.setAttribute('aria-label','Go to round '+(r+1));
       if(r===state.currentRound) b.className='here';
       else if(roundComplete(r)) b.className='done';
-      b.addEventListener('click', function(){ state.currentRound=r; renderRound(); save(); });
+      b.addEventListener('click', function(){ gotoRound(r); });
       rail.appendChild(b);
     })(r);
   }
 }
 
 var courtsEl=$('courts');
+// timed formats get - / + buttons around the box, so points can be tallied live without a keyboard
+function scoreCtl(ci,team,val,label){
+  var inp='<input type="number" class="score-input" inputmode="numeric" min="0" aria-label="Score for '+esc(label)+
+    '" data-court="'+ci+'" data-team="'+team+'" value="'+(val!==null?val:'')+'">';
+  if(!isTimed()) return inp;
+  return '<div class="stepper">'+
+    '<button type="button" class="step-btn" data-act="dec" data-court="'+ci+'" data-team="'+team+'" aria-label="Minus one point">\u2212</button>'+
+    inp+
+    '<button type="button" class="step-btn plus" data-act="inc" data-court="'+ci+'" data-team="'+team+'" aria-label="Plus one point">+</button>'+
+  '</div>';
+}
 function renderRound(){
   var r=state.currentRound, round=state.schedule[r], sc=state.scores[r];
   $('roundLabel').innerHTML='Round '+(r+1)+'<small>of '+state.rounds+
@@ -1252,14 +1414,12 @@ function renderRound(){
       '<div class="court-tag"><span>Court '+(ci+1)+'</span>'+(done?'<span class="done-tick">done</span>':'')+'</div>'+
       '<div class="team'+(aWin?' win':'')+'">'+
         '<div class="team-names">'+esc(nameOf(teamA[0]))+' &amp; '+esc(nameOf(teamA[1]))+'<small>Team A</small></div>'+
-        '<input type="number" class="score-input" inputmode="numeric" min="0" aria-label="Score for '+
-          esc(nameOf(teamA[0]))+' and '+esc(nameOf(teamA[1]))+'" data-court="'+ci+'" data-team="A" value="'+(store.A!==null?store.A:'')+'">'+
+        scoreCtl(ci,'A',store.A,nameOf(teamA[0])+' and '+nameOf(teamA[1]))+
       '</div>'+
       '<div class="vs">VS</div>'+
       '<div class="team'+(bWin?' win':'')+'">'+
         '<div class="team-names">'+esc(nameOf(teamB[0]))+' &amp; '+esc(nameOf(teamB[1]))+'<small>Team B</small></div>'+
-        '<input type="number" class="score-input" inputmode="numeric" min="0" aria-label="Score for '+
-          esc(nameOf(teamB[0]))+' and '+esc(nameOf(teamB[1]))+'" data-court="'+ci+'" data-team="B" value="'+(store.B!==null?store.B:'')+'">'+
+        scoreCtl(ci,'B',store.B,nameOf(teamB[0])+' and '+nameOf(teamB[1]))+
       '</div>';
     courtsEl.appendChild(div);
   });
@@ -1273,6 +1433,7 @@ function renderRound(){
     courtsEl.appendChild(s);
   }
 
+  renderClock();
   [].forEach.call(courtsEl.querySelectorAll('.score-input'), function(inp){
     inp.addEventListener('input', onScoreInput);
     // select after the tap has placed its caret, so typing replaces the old score
@@ -1294,6 +1455,16 @@ function onScoreInput(e){
   if(val!==null && (isNaN(val) || val<0)) val=0;
   if(state.points>0 && val!==null && val>state.points) val=state.points;
   store[team]=val;
+
+  // on the clock a game in progress never shows a blank: the other side starts at 0
+  if(isTimed() && val!==null){
+    var opp = team==='A'?'B':'A';
+    if(store[opp]===null){
+      store[opp]=0;
+      var oppInput=courtsEl.querySelector('.score-input[data-court="'+ci+'"][data-team="'+opp+'"]');
+      if(oppInput) oppInput.value='0';
+    }
+  }
 
   // fixed-total format: the opposing score is fully determined
   if(state.points>0){
@@ -1320,11 +1491,114 @@ function onScoreInput(e){
   }
 }
 
+function gotoRound(r){
+  pauseClock(state.currentRound);
+  state.currentRound=r; renderRound(); save();
+}
+courtsEl.addEventListener('click', function(e){
+  var b=e.target.closest && e.target.closest('.step-btn');
+  if(!b) return;
+  var inp=courtsEl.querySelector('.score-input[data-court="'+b.dataset.court+'"][data-team="'+b.dataset.team+'"]');
+  if(!inp) return;
+  var cur=parseInt(inp.value,10); if(isNaN(cur)) cur=null;
+  if(cur===null && b.dataset.act==='dec') return;
+  var val=Math.max(0,(cur||0)+(b.dataset.act==='inc'?1:-1));
+  inp.value=String(val);
+  onScoreInput({target:inp});
+});
+
+/* ---- round clock (timed formats). Timestamp based, so it stays right when the screen locks ---- */
+function pad2(n){ return (n<10?'0':'')+n; }
+function fmtClock(sec){ return pad2(Math.floor(sec/60))+':'+pad2(sec%60); }
+function clockOf(r){
+  if(!state.clocks) state.clocks={};
+  return state.clocks[r] || (state.clocks[r]={rem:state.minutes*60, end:null, done:false});
+}
+function clockLeft(c){ return c.end ? Math.max(0, Math.ceil((c.end-Date.now())/1000)) : c.rem; }
+
+var wake=null, actx=null;
+function requestWake(){
+  try{
+    if('wakeLock' in navigator && !wake){
+      navigator.wakeLock.request('screen').then(function(w){
+        wake=w; w.addEventListener('release', function(){ wake=null; });
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+function releaseWake(){ try{ if(wake) wake.release(); }catch(e){} wake=null; }
+function unlockAudio(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    actx=actx||new AC(); if(actx.state==='suspended') actx.resume();
+  }catch(e){}
+}
+function tone(freq,t0,dur){
+  var o=actx.createOscillator(), g=actx.createGain();
+  o.type='sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(0.4,t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+function alarm(){
+  if(state.sound!==false && actx){
+    try{ var t=actx.currentTime; tone(880,t,.2); tone(880,t+.28,.2); tone(1175,t+.56,.35); }catch(e){}
+  }
+  try{ if(navigator.vibrate) navigator.vibrate([300,150,300,150,600]); }catch(e){}
+}
+function renderClock(){
+  var card=$('clockCard');
+  if(!isTimed()){ card.hidden=true; return; }
+  card.hidden=false;
+  var c=clockOf(state.currentRound), left=clockLeft(c), total=state.minutes*60;
+  $('clockTime').textContent=fmtClock(left);
+  $('clockTime').classList.toggle('last', left>0 && left<=60 && !!c.end);
+  $('clockBar').style.width=Math.max(0,Math.min(100,(1-left/total)*100))+'%';
+  card.classList.toggle('done', left<=0);
+  var btn=$('clockToggle');
+  btn.textContent = c.end ? 'Pause' : (left<=0 ? 'Time' : (left<total ? 'Resume' : 'Start round'));
+  btn.disabled = left<=0;
+  $('clockStatus').textContent = left<=0 ? 'Time. Finish the rally, then lock the scores.'
+    : (c.end ? 'Round on' : (left<total ? 'Paused' : 'Ready'));
+  $('soundBtn').textContent = state.sound===false ? 'Sound off' : 'Sound on';
+}
+function pauseClock(r){
+  var c=state.clocks && state.clocks[r];
+  if(!c || !c.end) return;
+  c.rem=clockLeft(c); c.end=null; releaseWake();
+}
+$('clockToggle').addEventListener('click', function(){
+  var c=clockOf(state.currentRound);
+  if(c.end) pauseClock(state.currentRound);
+  else if(c.rem>0){ unlockAudio(); c.end=Date.now()+c.rem*1000; c.done=false; requestWake(); }
+  save(); renderClock();
+});
+$('clockReset').addEventListener('click', function(){
+  delete state.clocks[state.currentRound]; releaseWake(); save(); renderClock();
+});
+$('soundBtn').addEventListener('click', function(){
+  state.sound = state.sound===false; if(state.sound) unlockAudio(); save(); renderClock();
+});
+setInterval(function(){
+  if(state.step!=='play' || !isTimed()) return;
+  var c=state.clocks && state.clocks[state.currentRound];
+  if(c && c.end){
+    if(clockLeft(c)<=0){ c.rem=0; c.end=null; c.done=true; releaseWake(); alarm(); save(); }
+    renderClock();
+  }
+}, 250);
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) return;
+  var c=state.clocks && state.clocks[state.currentRound];
+  if(c && c.end){ requestWake(); }
+});
+
 $('prevRound').addEventListener('click', function(){
-  if(state.currentRound>0){ state.currentRound--; renderRound(); save(); }
+  if(state.currentRound>0) gotoRound(state.currentRound-1);
 });
 $('nextRound').addEventListener('click', function(){
-  if(state.currentRound<state.rounds-1){ state.currentRound++; renderRound(); save(); }
+  if(state.currentRound<state.rounds-1) gotoRound(state.currentRound+1);
 });
 
 /* ============================================================
@@ -1369,7 +1643,7 @@ function computeStandings(){
   // otherwise outrank a comfortable 6-2 win. So timed rounds rank on matches won first
   // and use games only to separate ties. A fixed points total is the same size every
   // match, so there the running total is the fair measure and stays primary.
-  rows.sort(isTimed()
+  rows.sort(winsRank()
     ? function(x,y){
         return y.wins-x.wins || y.diff-x.diff || y.total-x.total || x.name.localeCompare(y.name);
       }
@@ -1383,11 +1657,11 @@ function renderMiniBoard(){
   var rows=computeStandings();
   $('miniBoard').innerHTML=rows.map(function(s,i){
     // the headline figure must be whatever the table is actually ranked on
-    var lead = isTimed() ? s.wins : s.total;
-    var unit = isTimed() ? (s.wins===1?'win':'wins') : unitLabel(true);
-    var sub  = isTimed()
+    var lead = winsRank() ? s.wins : s.total;
+    var unit = winsRank() ? (s.wins===1?'win':'wins') : unitLabel(true);
+    var sub  = winsRank()
       ? s.total+' '+unitLabel(true)+' · '+s.played+' played'
-      : s.played+(s.played===1?' match':' matches')+' played';
+      : s.played+(s.played===1?' match':' matches')+' played'+(isTimed()?' · '+s.wins+'W':'');
     return '<div class="board-row">'+
       '<div class="rank'+(i===0&&s.played>0?' gold':'')+'">'+(i+1)+'</div>'+
       '<div class="board-name">'+esc(s.name)+'<small>'+sub+'</small></div>'+
@@ -1402,11 +1676,11 @@ function renderFullBoard(){
     return '<div class="board-row">'+
       '<div class="rank'+(i===0?' gold':'')+'">'+(i+1)+'</div>'+
       '<div class="board-name">'+(i===0?'<span class="crown">♛</span>':'')+esc(s.name)+
-        '<small>'+(isTimed()
+        '<small>'+(winsRank()
             ? s.total+' '+unitLabel(true)+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff'
             : s.wins+(s.wins===1?' win':' wins')+' · '+s.played+' played · '+(s.diff>=0?'+':'')+s.diff+' diff')+'</small></div>'+
-      '<div class="board-pts">'+(isTimed()?s.wins:s.total)+
-        '<small>'+(isTimed()?(s.wins===1?'win':'wins'):unitLabel(true))+'</small></div>'+
+      '<div class="board-pts">'+(winsRank()?s.wins:s.total)+
+        '<small>'+(winsRank()?(s.wins===1?'win':'wins'):unitLabel(true))+'</small></div>'+
     '</div>';
   }).join('');
 
@@ -1416,7 +1690,7 @@ function renderFullBoard(){
   var hint;
   if(!playedAny) hint='No scores entered yet — standings update as you type them in.';
   else {
-    var lead = isTimed()
+    var lead = winsRank()
       ? rows[0].wins+(rows[0].wins===1?' win':' wins')
       : rows[0].total+' '+unitLabel(true);
     hint = done<state.rounds
@@ -1426,7 +1700,7 @@ function renderFullBoard(){
   $('resultsHint').textContent=hint;
 }
 
-$('finishBtn').addEventListener('click', function(){ renderFullBoard(); goStep('results'); });
+$('finishBtn').addEventListener('click', function(){ pauseClock(state.currentRound); renderFullBoard(); goStep('results'); });
 $('backToPlay').addEventListener('click', function(){ renderRound(); renderMiniBoard(); goStep('play', true); });
 
 $('resetBtn').addEventListener('click', function(){
@@ -1434,7 +1708,9 @@ $('resetBtn').addEventListener('click', function(){
   clearSave();
   state={ mode:state.mode, scoring:state.scoring, count:state.count, pairCount:state.pairCount,
           players:[], rounds:modeDefaultRounds(), points:state.points, minutes:state.minutes,
-          schedule:[], scores:[], currentRound:0, step:'intro', seed:1 };
+          schedule:[], scores:[], currentRound:0, step:'intro', seed:1,
+          clocks:{}, sound:state.sound };
+  releaseWake();
   [].forEach.call(nameInputsEl.querySelectorAll('.nameField'), function(f){ f.value=''; });
   drawOrder=[];
   $('resumeBtn').style.display='none';

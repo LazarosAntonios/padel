@@ -1,11 +1,11 @@
 {
   "name": "PadelMania",
   "short_name": "PadelMania",
-  "description": "Padel tournament scoring: rotating Americano or fixed pairs, points or timed rounds, live standings, works offline.",
+  "description": "Padel tournament scoring: rotating Americano or fixed pairs, points or timed rounds with a game clock, live standings, works offline.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0F3D2E",
   "theme_color": "#0F3D2E",
   "icons": [

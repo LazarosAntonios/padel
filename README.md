@@ -28,6 +28,16 @@ Set more rounds than a full round-robin and the fixtures simply cycle round agai
 You enter a plain list of names — no pre-filled teams. The pairs are drawn at random on their own
 screen, and **Draw again** redraws until you like the look of it.
 
+## Rotating partners on the clock
+
+Pick **Rotating partners · on the clock** for a timed Americano. Each round runs for a set number
+of minutes (15 by default) on a built-in round clock with an alarm. Tally the points your team
+wins with the plus and minus buttons, or type them. Every point goes on your own total, the
+highest total wins, and there are no playoffs. Matches won and point difference break ties.
+
+The clock is timestamp based, so it stays right when the phone locks. Each round has its own
+clock, and leaving a round pauses it. The clock also shows in the fixed pairs on the clock format.
+
 ## Two ways to score
 
 **Points** — each match is played to a fixed total (24 by default). Type one team's score and the
@@ -36,7 +46,7 @@ other fills itself in, because the two must add up.
 **On the clock** — each round runs for a set number of minutes (5, 10, 15, 20, 25 or 30) and you
 log the games each side won. Nothing is capped and nothing is derived, so 6–4 stays 6–4.
 
-Timed rounds are **ranked on matches won**, not games. Sides of different standard finish on
+In fixed pairs on the clock, rounds are **ranked on matches won**, not games. Sides of different standard finish on
 wildly different scorelines in the same quarter of an hour — one court ends 6–2 while another
 ends 12–8 — so counting games would put a team that lost 12–8 above a team that won 6–2. Games
 are still recorded and shown, and break ties.
@@ -58,6 +68,11 @@ measure, exactly as an Americano should be.
 - **Back out at any point** — every screen has a back control, and the phone's own back
   gesture walks the same path.
 - **Fits round the notch.** Insets itself clear of the Dynamic Island and the home indicator.
+- **Folding phones and dual screens.** Cover screens get a tighter layout. Unfolded, the courts and
+  the standings sit side by side. On a hinged screen in book posture the two panes land on
+  separate halves, and in tabletop posture the courts go on the top half and the standings on the
+  bottom half. The hinge layouts use the viewport segments media queries, which Chrome and Edge
+  support. Safari ignores them and uses the width based layout instead.
 - **Saves automatically** on the scorekeeper's phone — a refresh, a locked screen or a closed
   tab won't lose the day.
 - **Works offline** once opened. Fonts are embedded in the page; nothing is fetched at runtime.
